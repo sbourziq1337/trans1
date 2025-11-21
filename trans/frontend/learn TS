@@ -1,0 +1,3460 @@
+ts compiles to js
+need: ts compiler: npm install -D typescript
+
+goals of ts: provide optional type system for js
+           : provide planned features from future js editions to current js engines
+
+types help with agility doing refactoring
+its better for the compiler to catch errors than to have things fail at runtime
+types document things very clearly
+
+ts is superset of js with optional type checking
+
+types can be implicit: ts will try to understand as much as possible of the type info as it can to make u safe
+    ex, the following code will know that foo is number and will give an error:
+        var foo = 123
+        foo = '345'; // error: cannot assign `string` to `number`
+    // if foo a number or string?
+
+ts uses postfix type annotations, meaning, `let` (or const) then `varname`, then `: type`,  and value ofcrs
+
+consider the fnc `iTakePoint2D` will accept anything that contains all the things (x and y) it accepts:
+
+interface iTakePoint2D
+{
+    x: number;
+    y: number;
+}
+
+interface Point3D
+{
+    x: number;
+    y: number;
+    z: number;
+}
+
+var point2D : Point2D = {x: 0, y : 0};
+var point3D : Point3D = {x: 0, y : 0, z: 0};
+
+function iTakePoint2D (point: Point2D) { /* do something */ }
+
+iTakePoint2D(point2D) // exact match :  OKAY
+iTakePoint2D(point3D) // extra info  :  OKAY
+iTakePoint2D({x: 0}) // missing info:  ERROR
+
+
+
+
+to make things easy for us, even if there are compile errors on ts, by def ts will emit valid js the best it can
+
+    var foo = 123
+    foo = '456' // error: cannot assign string to number
+
+will emit the following js:
+
+    var foo = 123
+    foo = '456' // error: cannot assign string to number
+
+most of js libs are typed in ts too somewhere (by definitely typed)
+
+ts is just js with docs
+
+new syntax doesnt catch bugs but writes cleaner
+
+ts will protect us from js shennanigans
+[] + {} // js: 0, ts: ERROR
+{} + [] // js: "[object Object]", ts: ERROR
+{} + {} // js: NaN or [object Object][object Object], ts: ERROR
+"Hello" - 1 // js: NaN, ts: ERROR
+
+function add(a, b)
+{
+    return
+        a + b // js: undefined, ts: ERROR 'unreachable code detected'
+}
+
+equality in ts requires the two to be the same type
+== in js tries to convert if not same => 5 == '5' js tries to cast '5' str to 5 num and compare it
+5 == '5'  // js: true   ts: ERROR
+5 === '5' // js: false  ts: ERROR
+
+the issue is js makes wrong decisions sometimes, 
+"" == 0 // js: false 
+but
+0 == "" // js: true
+therefore:
+"" === 0 // js: false 
+but
+0 === "" // js: false
+
+note that string == number and string === number are compile time errors in ts, no worries
+
+same for != and !==
+
+protip: always use === and !== except for null checks
+
+to compare objects, == and === are not enough:
+{a:123} == {a:123} // false
+{a:123} === {a:123} // false
+
+// use "deep-equal" module
+import * as deepEqual from "deep-equal"
+deepEqual({a:123}, {a:123}) // true
+
+
+beyond literals any obj in js (including fncs, arrays) are references:
+    var foo = {}
+    var bar = foo
+    foo.baz = 123
+    log(foo.baz) // 123 
+    log(bar.baz) // 123 
+
+equality is for references
+primivites are copied by val
+references are copied by ref
+    var foo = {}
+    var bar = foo // bar is a reference
+    var baz = {} // baz is a new obj distinct from foo
+
+    log(foo == bar) // true  // same ref
+    log(foo == baz) // false // diff ref
+
+null vs undefined
+undefined means it hasnt been initialized
+null is currently unavailable
+
+in js, with ==, null and undefined are only equal to eachother
+
+null == null // true
+undefined == undefined // true
+null == undefined // true
+
+
+but:
+0 == undefined // false
+"" == undefined // false
+false == undefined // false
+
+
+
+since null == undefined gives true:
+    its recommended to use the check ->  == null for both undefined and null since its shorter than == undefined
+    function foo(arg: string | null | undefined)
+    {
+        if (arg != null) // means arg isnt null and isnt undefined (undefined == null -> true)
+        {
+            // here arg is sure to be a str since its not null or undefined
+        }
+    }
+
+
+check undefined before u use it to not get errors
+if (type someglobal !== 'undefined')
+{
+    // use it
+    log(someglobal);
+}
+
+json and serializationL
+json standard supports null but not undefined, when json-encoding an obj with an attribute that is null, the attribute will be included with its null value
+    but when an arribute with undefined value will be excluded entirely:
+    JSON.stringify({willStay: null, willBeGone: undefined}) // {"willStay":null}
+
+maybe we should stick to one of the two to avoid confusion, 
+    but as we saw json doesnt keep undefined and node libs use null for err args to denote `something is not currently available`
+
+this
+acess to `this` keyword controlled by how the function is actually called, this is referred as `calling context`
+ex: 
+    function foo()
+    {
+        log(this);
+    }
+    foo() // logs out the global e.g. `window` in browsers
+    let bar = {
+        foo
+    }
+    bar.foo() // logs out `bar` as `foo` was called on `bar`
+
+closures:
+best thing that js ever got.
+every time you create a fnc in js, that fnc remembrs vars that were in a scope when it was created, even if those were no longer alive elsewhere
+that "remembering" is the closure
+
+function outer() {
+  let x = 10;
+  return function inner() {
+    console.log(x);
+  }
+}
+const fn = outer();
+fn(); // still logs 10, even though outer() has finished running
+
+js doesnt destroy the ref to the variable because something (the inner fnc) still uses it
+they are just smart references
+
+number
+core type
+js has only number type, it is double precision 64 bit number
+
+safe nums limit:
+Number.MAX_SAFE_INTEGER:9007199254740991
+Number.MIN_SAFE_INTEGER:-9007199254740991
+any num more than max or less than min isnt safe, use isSafeInteger to check it
+Number.isSafeInteger(number) => true / false
+
+or use big.js 
+import { Big } from 'big.js';
+
+export const foo = new Big('111.11111111111111111111');
+export const bar = foo.plus(new Big('0.00000000000000000001'));
+
+// To get a number:
+const x: number = Number(bar.toString()); // Loses the precision
+
+NaN
+when some number calc isnt representable by a valid num js returns a special `NaN` val
+console.log(Math.sqrt(-1)) // NaN
+note: eq check doesnt work with nan, use Number.isNan instead:
+NaN == NaN // false
+Number.isNaN(NaN) // true
+
+infinity
+the outer bounds of values in Number are available as static Number.MAX_VALUE and -Number.MAX_VALUE
+
+any values out this ranged is just clamped to the limits
+Number.MAX_VALUE;  // 1.7976931348623157e+308
+-Number.MAX_VALUE;  // -1.7976931348623157e+308
+Number.MAX_VALUE + 1 == Number.MAX_VALUE // true
+-Number.MAX_VALUE - 1 == -Number.MAX_VALUE // true
+
+1 / 0; // Infinity
+-1 / 0; // -Infinity
+
+we can use Infinity values or use static members of Number class
+Number.POSITIVE_INFINITY === Infinity // true
+Number.NEGATIVE_INFINITY === -Infinity // true
+
+Infinity >  1 // true
+-Infinity < -1 // true
+
+infinitesimal (infinite small)
+smallest non zero representable in Number is available as static Number.MIN_VALUE
+Number.MIN_VALUE       // 5e-324 
+smaller than that is underflow -> 0
+Number.MIN_VALUE / 10  // 0
+just like values bigger than Number.MAX_VALUE get clamped to INFINITY, smaller than Number.MIN_VALUE clamp to 0
+
+truthy:
+notice that NaN is always false
+and {} and [] too
+
+
+you may know the op `!`, it converts the var to boolean but inverts the logic,
+     if you simply want the convertion to bool only, with no inverting of the bool, you have `!!`:
+    !! -> converts values into a boolean (true | false)
+        ex :
+        const name = "salah"
+        const hasName = !!name // true
+
+        const age = 0
+        const hasAge = !!age // false
+
+classes
+class Point
+{
+    x: number;
+    y: number;
+    constructor(x: number, y: number)
+    {
+        this.x = x;
+        this.y = y;
+    }
+    add(point: Point)
+    {
+        return new Point(this.x + point.x, this.y + point.y);
+    }
+}
+var p1 = new Point(0,10)
+var p2 = new Point(10, 20)
+var p3 = p1.add(p2) // {x: 10, y: 30}
+
+the class generates this ES5 emit:
+var Point = (function ()
+{
+    function Point(x, y) {
+        this.x = x;
+        this.y = y;
+    }
+    Point.prototype.add = function (point)
+    {
+        return new Point(this.x + point.x, this.y + point.y);
+    };
+    return Point;
+})();
+
+inheritance
+ts supports single inheritance using `extends` keyword
+class Point3D extends Point // takes the add and constructor
+{
+    z: number;
+    constructor(x: number, y: number, z: number)
+    {
+        super(x, y)
+        this.z = z
+    }
+    add(point: Point3D)
+    {
+        var point2D = super.add(point) // calls parent add method
+        return new Point3D(point2D.x, point2D.y, this.z + point.z)
+
+    }
+}
+
+if u have a ctor in ur class u must call the parent ctor from your ctor (ts will tell u)
+    this ensures that the stuff that it needs to set on `this` gets set.
+    after that `super` call add any additional stuff u want (we added z)
+we can access parents add using super.add 
+
+ofcrs public and private and protected exist like cpp, def is public if not specified too and:
+    ts support static props, shared by all instances of the class
+class Test
+{
+    static count = 0;
+    public msg = "free palestine"
+    private pw = "israel sucks"
+    protected idk = "america dog"
+    constructor()
+    {
+        Test.count++;
+    }
+}
+var s1 = new Test()
+var s2 = new Test()
+Test.count // 2
+s1.msg // "free palestine"
+s1.pw // ERROR
+s1.idk // ERROR
+
+
+ts also supports `abstract` class and methods, juuuuust like cpp
+abstract class FooCommand {}
+class BarCommand extends FooCommand {}
+const fooCommand: FooCommand = new FooCommand() // Cannot create an instance of an abstract class.
+const barCommand = new BarCommand() // You can create an instance of a class that inherits from an abstract class.
+
+ctor is optional.
+class Foo {}
+var foo = new Foo() // def constructed
+
+define using ctor
+havin a member in a class and init it like this:
+class Foo 
+{
+    x: number
+    constructor (x: number)
+    {
+        this.x = x
+    }
+}
+is so commonn pattern that ts provides a shorthand where u prefix the member with an access modifier
+     and it is auto declared on the class
+    and copied from the ctor, so now u can simply write
+class Foo
+{
+    constructor (public x: number);
+}
+
+property initializer
+nifty feature in ts (from ES7 actually),
+    u can init any member of the class outside the class ctor
+    useful to provide default (notice members = [])
+class Foo
+{
+    members = []
+    add (x)
+    {
+        this.members.push(x)
+    }
+}
+// this was just syntactic sugar, you may declare it in the ctor but this is move conveniant ig, 
+    and its not static so every instance has its own members
+
+all objs in js contain __proto__ member
+    this member has one objective, if a property isnt found on an obj during lookup (obj.property),
+        then it is looked up at obj.__proto__.property if not then obj.__proto__.__proto__.property,
+            until null.
+            var foo = {}
+
+            // setup on foo as well as foo.__proto__
+            foo.bar = 123
+            foo.__proto__.bar = 456
+
+            foo.bar                  // 123
+            delete foo.bar           // remove from object
+            foo.bar                  // 456
+            delete foo.__proto__.bar // remove from foo.__proto__
+            foo.bar                  // undefined
+functions have a member -> `prototype` that has a member `constructor` its the ctor
+
+function Animal() { }
+Animal.prototype.walk = function () { console.log('walk') };
+
+function Bird() { }
+Bird.prototype.__proto__ = Animal.prototype;
+Bird.prototype.fly = function () { console.log('fly') };
+
+var bird = new Bird();
+bird.walk();
+bird.fly();
+// Basically bird.fly will be looked up from bird.__proto__.fly
+    (remember that new makes the bird.__proto__ point to Bird.prototype)
+        and bird.walk (an inherited member) will be looked up from bird.__proto__.__proto__.walk
+            (as bird.__proto__ == Bird.prototype and bird.__proto__.__proto__ == Animal.prototype).
+        
+arrow functions
+function Person(age)
+{
+    this.age = age
+    this.growOld = function() 
+    {
+        this.age++;
+    }
+}
+
+var person = new Person(18) // has 18 now
+setTimeout(person.growOld, 1000) // must be 20 right ?
+
+setTimeout(() => log(person.age), 2000) // gives 18 (original value)
+// why ?
+// 1- setTimeout passed ref to the fnc, not method call 
+// 2- when timer runs js calls it as plain fnc -> growOld()
+// 3- in a plan fnc call, `this` is not bound to the object, so:
+        // - in browsers `this` becomes `window`
+        // - in strict mode `this` becomes undefined
+// 4- therefore inside growOld, this.age modifies  window.age instead of person.age
+// to fix all that, we can use growOld as arrow function, if we do that:
+    // the ref to `this` is captured by the arrow fnc from outside the fnc body:
+    function Person(age)
+    {
+        this.age = age
+        this.growOld = () =>
+        {
+            this.age++;
+        }
+    }
+    // this is eq to this js code:
+    function Person(age)
+    {
+        this.age = age;
+        var _this = this // capture this
+        this.growOld = function() 
+        {
+            _this.age // use the captured this
+        }
+    }
+    var person = new Person(18)
+    setTimeout(person.growOld, 1000)
+    setTimeout(() => log(person.age), 2000) // gives 19 now
+// ts way of doing things:
+class Person
+{
+    constructor (public age:number) {}
+    growOld = () => this.age++
+}
+var person = new Person(18)
+setTimeout(person.growOld, 1000)
+setTimeout(() => log(person.age), 2000) // gives 19
+
+
+Arrow Functions, this, and Closures
+this Binding
+this in regular functions is set by how the function is called, not where its defined
+obj.method()     // `this` = obj
+const f = obj.method
+f()              // `this` = undefined (or window)
+
+browser's addEventListener calls your handler like handler.call(element), so this = element, not your object
+
+Arrow Functions Capture this
+arrow functions dont have their own this, they use this from where they were created (lexical scope)
+
+class Button {
+    handleClick = () => {  // arrow function
+        this.clickCount++  // `this` = Button instance always
+    }
+}
+// even when passed to addEventListener, `this` stays correct
+how it works: arrow function "remembers" this in a closure, like remembering any other variable
+// what ts generates:
+constructor() {
+    const _this = this  // capture
+    this.handleClick = () => {
+        _this.clickCount++  // use captured
+    }
+}
+
+Arrow Functions as Class Properties
+class Adder {
+    add = (b) => this.a + b  // arrow function property
+}
+translates to:
+class Adder {
+    constructor(a) {
+        this.a = a
+        this.add = (b) => this.a + b  // created in constructor
+    }
+}
+differences:
+
+regular method: on prototype, shared by all instances, this set when called
+arrow property: on each instance, unique per instance, this captured when created
+
+memory:
+regular:   instance → { a: 100 } → prototype → { add: fn } (shared)
+arrow:     instance → { a: 100, add: fn }  (unique copy per instance)
+
+Arrow Functions and super
+super only works with prototype methods, arrow properties are on instance not prototype
+
+class Parent {
+    add = (b) => this.a + b
+}
+class Child extends Parent {
+    add = (b) => super.add(b)  // ERROR: super.add not on prototype
+}
+workaround: save parent function before overriding
+class ExtendedAdder extends Adder {
+    private superAdd = this.add  // save parent's (runs first)
+    add = (b) => this.superAdd(b)  // override (runs second)
+}
+execution order during construction:
+
+parent constructor: instance.add = [parent fn]
+superAdd = this.add: saves parent fn
+add = [new fn]: replaces with child fn
+result: { add: [child fn], superAdd: [parent fn] }
+order matters: reversed order causes infinite recursion (both point to same fn)
+
+Returning Objects from Arrow Functions
+() => { x: 1 }    // ERROR: js sees code block with label, returns undefined
+() => ({ x: 1 })  // Correct: () force object expression
+{ } after => is a code block, ({ }) is an object literal
+
+
+
+rest params:
+denoted by `...arg` for the last arg, allow you to accept multiple args in fnc and get them as array
+function iTakeItAll(first, second, ...allOthers)
+{
+    log(allOthers)
+}
+iTakeItAll('foo', 'bar') // []
+iTakeItAll('foo', 'bar', 'bas', 'qux') // ['bas', 'qux']
+
+
+let
+`var` vars in js are fnc scoped, this is diffrent from many other langs, where vars are block scoped.
+according to block scope mindset this gives 123
+but since fnc scoped, it gives 456
+
+var foo = 123
+if (true)
+    var foo = 456
+log(foo) // 456  instead of 123
+
+// this is cuz `{` does not create a new var scope.
+    the var `foo` is the same inside the if block as it is outside.
+    this is a comman source of problems in js,
+        thats why ts (and es6) introduces the `let` keyword.
+        `let` allows u to define vars with block scope.
+let foo = 123
+if (true)
+    let foo = 456
+console.log(foo) // 123
+
+very handy in loops too
+var index = 0
+var array = [1, 2, 3]
+for (let index = 0; index < array.length; index++) // increments local index
+    console.log(array[index])
+console.log(index); // 0
+
+Functions create a new scope
+fncs create new var scope:
+var foo = 123
+function test()
+{
+    var foo = 456
+}
+test()
+log(foo) // 123, as it should
+
+
+generated js
+js changes `let`s to `var`s
+js renames the let var if there is a var with the same name close to it
+     consider these 2 ex:
+
+if (true) {
+    let foo = 123
+}
+
+// becomes //
+
+if (true) {
+    var foo = 123
+}
+
+// ---------------------
+
+var foo = '123'
+if (true) {
+    let foo = 123
+}
+
+// becomes //
+
+var foo = '123'
+if (true) {
+    var foo_1 = 123 // Renamed
+}
+
+
+
+switch
+same as other langs
+
+let in closures:
+A common programming interview question for a js developer is what is the log of this simple file:
+var funcs = []
+// create a bunch of functions
+for (var i = 0; i < 3; i++) {
+    funcs.push(function() {
+        console.log(i)
+    })
+}
+// call them
+for (var j = 0; j < 3; j++) {
+    funcs[j]() // 3, 3, 3
+}
+
+
+the function has a reference to the outer i variable (closure)
+in js, the function body just refers to the outer variable, it doesn't copy it
+if you want a copy in js, you need to explicitly capture it:
+
+// force a copy using IIFE or parameter:
+for (var i = 0; i < 3; i++) {
+    (function(i_copy) {  // i_copy gets the current value of i
+        funcs.push(function() {
+            console.log(i_copy)  // uses the copy
+        })
+    })(i)  // pass i's current value
+}
+// prints 0, 1, 2
+
+luckily es6 solves this with `let`
+var funcs = [];
+// create a bunch of functions
+for (let i = 0; i < 3; i++) { // Note the use of let
+    funcs.push(function() {
+        console.log(i)
+    })
+}
+// call them
+for (var j = 0; j < 3; j++) {
+    funcs[j]()
+}
+using a let instead of var creates a variable i unique to each loop iteration.
+
+
+const
+immutable vars, same as let mostly
+const declarations must be initialized
+const foo // ERROR: const declarations must be initialized
+
+const obj cant change its ref but its ok to change the value inside it
+const foo = { bar: 123 }
+foo.bar = 456 // Allowed!
+console.log(foo) // { bar: 456 }
+
+obj destructuring
+var rect = { x: 0, y: 10, width: 15, height: 20 }
+
+// destructuring assignment
+var {x, y, width, height} = rect
+console.log(x, y, width, height) // 0, 10, 15, 20
+
+rect.x = 10
+({x, y, width, height} = rect) // assign to existing variables using outer parentheses
+console.log(x, y, width, height) // 10, 10, 15, 20
+
+
+to assign an extracted variable to a new variable name you can do the following:
+// structure
+const obj = {"some property": "some value"}
+
+// destructure
+const {"some property": someProperty} = obj
+console.log(someProperty === "some value") // true
+
+ou can get deep data out of a structure using destructuring. 
+    this is shown in the following ex
+var foo = { bar: { bas: 123 } }
+var {bar: {bas}} = foo // effectively `var bas = foo.bar.bas;`'
+
+swapping two vals:
+var x = 1, y = 2
+[x, y] = [y, x]
+console.log(x, y) // 2,1
+
+array Destructuring with rest
+var [x, y, ...remaining] = [1, 2, 3, 4]
+console.log(x, y, remaining) // 1, 2, [3,4]
+
+you can also ignore something in the array 
+var [x, , ...other] = [1, 2, 3, 4];
+x // 1
+other // [3, 4]
+
+objs with spread, you can add elements, or override em // same as Object.assign
+const p1 = {x: 1, y: 2}
+const p2 = {x: 5, ...p1} // {x: 5, y: 2}
+
+const foo = {a: 1, b: 2}
+const bar = {c: 3, d: 4}
+
+const foobar = {...foo, ...bar} // {a: 1, b: 2, c: 3, d: 4}
+
+
+
+`for .. in`  and  `for .. of`
+`for in`  is very tricky,
+    on an array it will loop on the indexes not the elements
+var arr = [9, 2, 5]
+for (var item in arr) // notice the in
+    log(item) // 0, 1, 2
+
+this is why we have `for of`
+var arr = [9, 2, 5]
+for (var item of arr) // notice the of
+    log(item) // 9, 2, 5
+you can also also loop on the cars with for of,
+also, for of works on arrays and strs only for now
+
+
+iterators
+iterators are not ts or es6 feature, its a behavioral deisign pattern common for oop langs
+    its generally an obj that implements this interface
+interface Iterator<T> 
+{
+    next   (value ? : any): IteratorResult<T>;
+    return (value ? : any): IteratorResult<T>;
+    throw  (e ? : any)    : IteratorResult<T>;
+}
+this interface allows to retrieve a val from some collection or sequence which belongs to an obj
+the `IteratorResult` is simply a `value` + `done` pair
+interface IteratorResult<T>
+{
+    done: boolean;
+    value: T;
+}
+example on how to use it:
+
+// imagine that there's an object of some frame,
+    which includes the list of components of which this frame consists.
+    With Iterator interface it is possible to retrieve components
+        from this frame object like below:
+
+class Component {
+  constructor (public name: string) {}
+}
+
+class Frame implements Iterator<Component> {
+
+  private pointer = 0;
+
+  constructor(public name: string, public components: Component[]) {}
+
+  public next(): IteratorResult<Component> {
+    if (this.pointer < this.components.length) {
+      return {
+        done: false,
+        value: this.components[this.pointer++]
+      }
+    } else {
+      return {
+        done: true,
+        value: null
+      }
+    }
+  }
+
+}
+
+let frame = new Frame("Door", [new Component("top"), new Component("bottom"), new Component("left"), new Component("right")]);
+let iteratorResult1 = frame.next(); //{ done: false, value: Component { name: 'top' } }
+let iteratorResult2 = frame.next(); //{ done: false, value: Component { name: 'bottom' } }
+let iteratorResult3 = frame.next(); //{ done: false, value: Component { name: 'left' } }
+let iteratorResult4 = frame.next(); //{ done: false, value: Component { name: 'right' } }
+let iteratorResult5 = frame.next(); //{ done: true, value: null }
+
+//It is possible to access the value of iterator result via the value property:
+let component = iteratorResult1.value; //Component { name: 'top' }
+
+we can also make something iterable and if we do that we wont have to 
+    call next everytime, using [Symbol.iterator]() method :
+class Frame implements Iterable <Component>
+{
+    [Symbol.iterator]()  // special method name
+    {
+        // return an iterator
+    }
+}
+
+// now you can do:
+for (let cmp of frame)  // `for..of` calls frame[Symbol.iterator]() internally
+{
+    console.log(cmp)
+}
+// without Symbol.iterator: you have to manually call .next() repeatedly
+let result = frame.next()
+while (!result.done)
+{
+    console.log(result.value)
+    result = frame.next()
+}
+full example:
+//...
+class Frame implements Iterable<Component>
+{
+
+    constructor(public name: string, public components: Component[]) {}
+
+    [Symbol.iterator]() // special method
+    {
+        let pointer = 0;
+        let components = this.components;
+
+        return
+        {
+            next(): IteratorResult<Component>
+            {
+                if (pointer < components.length)
+                {
+                    return
+                    {
+                        done: false,
+                        value: components[pointer++]
+                    }
+                }
+                else
+                {
+                    return
+                    {
+                        done: true,
+                        value: null
+                    }
+                }
+            }
+        }
+    }
+}
+
+let frame = new Frame("Door", [new Component("top"), new Component("bottom"), new Component("left"), new Component("right")]);
+for (let cmp of frame) {
+  console.log(cmp);
+}
+
+
+
+promises and async await
+its in modern browsers and envs and engines, 
+    but it can be easily added using a lib
+main motive for promises is to bring async/callback style code
+
+callback style code
+for example fs.readFile is an async fnc:
+    it doesnt block
+    reads the file in bg
+    calls ur callback when done
+ex:
+Following this simple lesson, we have a fully functional async version of loadJSON as shown below:
+
+
+Copy
+import fs = require('fs');
+
+function loadJSON(filename: string, cb: (error: ERROR) => void)
+{
+    fs.readFile(filename, function (err, data)
+    {
+        if (err) return cb(err);
+        // Contain all your sync code in a try catch
+        try
+        {
+            var parsed = JSON.parse(data);
+        }
+        catch (err)
+        {
+            return cb(err);
+        }
+        // except when you call the callback
+        return cb(null, parsed);
+    });
+}
+few points to keep in mind when working with async functions based on callbacks are:
+- never call the callback twice.
+- never throw an error.
+
+creating promises:
+a `promise` can be either `pending`, `fulfilled` or `rejected`
+
+    ------pending-----
+    |                |
+    |                |
+with a val      with a reason
+    |                |
+    |                |
+fulfilled         rejected          -> settled
+
+to create a promise, use `new` keyword with `Promise` class,
+    the promise contructor takes `resolve` and `reject` fncs for settling the promise state
+    - resolve is a function passed to you by the Promise constructor
+    - when you create a promise with new Promise(),
+        you give it a function that receives resolve and reject:
+            resolve(value) = marks promise as fulfilled with that value
+            reject(error) = marks promise as rejected with that error
+    const promise = new Promise((resolve, reject) => {
+        // the resolve / reject functions control the fate of the promise
+    })
+we can handle rejection or resolution with `.then` or `.catch`:
+    const promise = new Promise((resolve, reject) =>
+    {
+        resolve(123)
+    })
+    promise.then((res) =>
+    {
+        console.log('I get called:', res === 123) // I get called: true
+    })
+    promise.catch((err) =>
+    {
+        // This is never called
+    })
+
+    // other ex:
+    const promise = new Promise((resolve, reject) =>
+    {
+        reject(new ERROR("Something awful happened"))
+    })
+    promise.then((res) =>
+    {
+        // This is never called
+    })
+    promise.catch((err) =>
+    {
+        console.log('I get called:', err.message) // I get called: 'Something awful happened'
+    })
+TIP: Promise Shortcuts
+
+quickly creating an already resolved promise: `Promise.resolve(result)`
+quickly creating an already rejected promise: `Promise.reject(error)`
+
+The chain-ability of promises is the heart of the benefit that promises provide.
+    Once you have a promise,
+    from that point on, you use the then function to create a chain of promises.
+if you return a plain value from .then(), next .then() gets that value
+if you return a Promise from .then(), next .then() waits for it to resolve, then gets the resolved value
+ex:
+new Promise((resolve) => {
+    setTimeout(() => resolve("Hello world!"), 1000)
+    // after 1 second, call resolve with "Hello world!"
+    // this makes the promise fulfilled with that string
+})
+1 -  promise created (status: pending)
+2 -  1 second passes
+3 -  resolve("Hello world!") called
+4 -  promise becomes fulfilled with value "Hello world!"
+5 -  next .then() receives "Hello world!" in res
+
+
+other ex:
+Promise.resolve(123)
+    .then((res) => {
+        console.log(res); // 123  
+        return 456;  // return plain number
+    })
+    // JS wraps 456 in a promise automatically
+    .then((res) => {
+        console.log(res); // 456
+        return Promise.resolve(123); // Notice that we are returning a Promise
+    })
+    // next .then() WAITS for that promise to resolve
+    .then((res) => {
+        // 123 (unwrapped from promise)
+        console.log(res); // 123 : Notice that this `then` is called with the resolved value, after its resolved
+        return 999;
+    })
+practical example:
+loadUser(id)
+    .then(user => loadPosts(user))  // returns promise
+    .then(posts => loadComments(posts))  // returns promise (will run after the loadPosts is done)
+    .then(comments => printComments(comments)) (will run after the loadPosts and loadComments are done)
+    .catch(handleError)  // single error handler
+
+you can handle any issue during promises with catch 
+// Create a rejected promise
+Promise.reject(new ERROR('bad happened'))
+    .then((res) =>
+    {
+        console.log(res) // not called
+        return 456
+    })
+    .then((res) =>
+    {
+        console.log(res) // not called
+        return 123
+    })
+    .then((res) =>
+    {
+        console.log(res) // not called
+        return 123
+    })
+    .catch((err) =>
+    {
+        console.log(err.message) // bad happened
+    })
+
+The `catch` actually returns a new promise (effectively creating a new promise chain):
+// create a rejected promise
+Promise.reject(new ERROR('bad happened'))
+    .then((res) =>
+    {
+        console.log(res) // not called
+        return 456
+    })
+    .catch((err) =>
+    {
+        console.log(err.message) // bad happened
+        return 123 // but we keep going ...
+    })
+    .then((res) =>
+    {
+        console.log(res) // 123
+    })
+
+any synchronous errors thrown in a then (or catch) result in the returned promise to fail:
+Promise.resolve(123)
+    .then((res) =>
+    {
+        throw new ERROR('bad happened') // throw a synchronous error
+        return 456 // not returned
+    })
+    .then((res) =>
+    {
+        console.log(res) // never called
+        return Promise.resolve(789)
+    })
+    .catch((err) =>
+    {
+        console.log(err.message) // bad happened
+    })
+
+only the relevant (nearest tailing) catch is called for a given error
+    (as the catch starts a new promise chain).
+Promise.resolve(123)
+    .then((res) =>
+    {
+        throw new ERROR('something bad happened') // throw a synchronous error
+        return 456
+    })
+    .catch((err) =>
+    {
+        console.log('first catch: ' + err.message) // something bad happened
+        return 123
+    })
+    .then((res) =>
+    {
+        console.log(res) // 123
+        return Promise.resolve(789)
+    })
+    .catch((err) =>
+    {
+        console.log('second catch: ' + err.message) // never called
+    })
+
+
+ts and promises
+ts understands the flow of values through a promise chain
+Promise.resolve(123)
+    .then((res) =>
+    {
+        // res is inferred to be of type `number`
+        return true
+    })
+    .then((res) =>
+    {
+        // res is inferred to be of type `boolean`
+    })
+
+
+converting a callback style function to return a promise
+wrap the function call in a promise and
+
+
+`reject` if an error occurs
+`resolve` if it is all good
+
+let's wrap fs.readFile:
+import fs = require('fs')
+function readFileAsync(filename: string): Promise<any>
+{
+    return new Promise((resolve,reject) =>
+    {
+        
+        fs.readFile(filename,(err,result) =>
+        {
+            // the callback runs after readFile
+            if (err) reject(err)
+            else resolve(result)
+        })
+    })
+}
+// steps:
+1 -  promise constructor gives you resolve and reject functions
+2 -  your code runs immediately (calls fs.readFile)
+3 -  fs.readFile starts reading file in background
+4 -  promise constructor function finishes
+5 -  promise is returned (still pending)
+
+Step-by-Step Execution
+Step 1: Function is Called
+const filePromise = readFileAsync('data.txt')
+function immediately returns a new Promise (status: pending)
+
+Step 2: Promise Constructor Runs
+new Promise((resolve, reject) => {
+    // this function runs IMMEDIATELY
+    fs.readFile(filename, (err, result) => {
+        // this callback runs LATER
+    })
+})
+
+Step 3: File Read Completes (Later)
+after some time, file is read, fs.readFile calls your callback:
+(err, result) => {
+    if (err) reject(err);      // if error, mark promise as rejected
+    else resolve(result);      // if success, mark promise as fulfilled
+}
+
+two paths:
+path A: error occurred
+if (err) reject(err)
+// promise status changes: pending → rejected
+// promise holds the error
+
+path B: success
+else resolve(result)
+// promise status changes: pending → fulfilled
+// promise holds the file contents
+
+concurrent vs parallel
+// an async function to simulate loading an item from some server
+function loadItem(id: number): Promise <{ id: number }>
+{
+    return new Promise((resolve) =>
+    {
+        console.log('loading item', id)
+        setTimeout(() =>
+        { 
+            // simulate a server delay
+            resolve({ id: id })
+        }, 1000)
+    })
+}
+
+// Chained / Sequential
+let item1, item2
+loadItem(1) // takes one second, then goes to then block
+    .then((res) =>
+    {
+        item1 = res
+        return loadItem(2) // takes an other 1s
+    })
+    .then((res) =>
+    {
+        item2 = res
+        console.log('done')
+    }) // overall time will be around 2s
+
+
+Promise.all([loadItem(1), loadItem(2)])
+    .then((res) =>
+    {
+        [item1, item2] = res
+        console.log('done')
+    }) // overall time will be around 1s
+
+Promise.all will run all the promises in the same time but wait for the slowest
+simplified implementation: 
+function promiseAll(promises)
+{
+    return new Promise((resolve, reject) =>
+    {
+        const results = []
+        let completed = 0
+        
+        promises.forEach((promise, index) =>
+        {
+            promise
+                .then(result =>
+                {
+                    results[index] = result
+                    completed++
+                    if (completed === promises.length)
+                    {
+                        resolve(results)  // all done
+                    }
+                })
+                .catch(reject)  // any error rejects all
+        })
+    })
+}
+
+if you want to wait for the first only, we have Promise.race
+    var task1 = new Promise(function(resolve, reject)
+    {
+        setTimeout(resolve, 1000, 'one')
+    })
+    var task2 = new Promise(function(resolve, reject)
+    {
+        setTimeout(resolve, 2000, 'two')
+    })
+
+    Promise.race([task1, task2]).then(function(value)
+    {
+        console.log(value) // "one"
+        // Both resolve, but task1 resolves faster
+    });
+// the task2 is still running but ignored
+
+
+generators
+`function *` is the syntax used to create generator function
+calling a generator function returns a generator object
+the generator obj follows the iterator interface (`next`, `return`, `throw`) 
+
+there are two key motivations behind generator functions:
+- lazy iterations
+gen funcs can be used to create lazy iterators
+the following function returns an infinite list of ints on demand
+
+function * infiniteSequence()
+{
+    var i = 0;
+    while (true)
+    {
+        yield i++;
+    }
+}
+
+var iter = infiniteSequence()
+while (true)
+{
+    log(iter.next()) // value: xxxx, done: false
+}
+
+
+u iter ends u get done: true
+function* idMaker()
+{
+    let index = 0
+    while(index < 3)
+        yield index++
+}
+
+let gen = idMaker()
+
+console.log(gen.next()) // { value: 0, done: false }
+console.log(gen.next()) // { value: 1, done: false }
+console.log(gen.next()) // { value: 2, done: false }
+console.log(gen.next()) // { done: true }
+
+
+externally controlled execution
+function * generator()
+{
+    log("exec started")
+    yield 0
+
+    log("exec resumed")
+    yield 1
+
+    log("exec stopped")
+}
+
+var iterator = generator()
+log("started: ")
+log(iterator.next()) // {value: 0, done: false}
+log(iterator.next()) // {value: 1, done: false}
+log(iterator.next()) // {value: undefined, done: true}
+$ node outside.js
+Starting iteration
+exec started
+{ value: 0, done: false }
+exec resumed
+{ value: 1, done: false }
+exec stopped
+{ value: undefined, done: true }
+
+The function only starts execution once next is called on the generator object.
+The function pauses as soon as a yield statement is encountered.
+The function resumes when next is called.
+
+
+
+you can control the resulting value of the yield expression using iterator.next(valueToInject), ex:
+
+function* generator() : any {
+    const bar = yield 'foo'; // bar may be *any* type
+    console.log(bar); // bar!
+}
+
+const iterator = generator() // function doesn't run yet, just returns an iterator object
+// Start execution till we get first yield value
+const foo = iterator.next() // hits `yield 'foo'` → pauses and returns { value: 'foo', done: false }
+// bar is NOT assigned yet (waiting for next .next() call)
+console.log(foo.value) // foo
+// Resume execution injecting bar
+const nextThing = iterator.next('bar') // function resumes from where it paused
+// 'bar' is passed in and assigned to bar variable
+// const bar = 'bar'  (the yield expression receives 'bar')
+// console.log(bar) runs → prints 'bar'
+// function ends → returns { value: undefined, done: true }
+
+example demonstrates iterator.throw(error):
+function* generator()
+{
+    try
+    {
+        yield 'foo'
+    }
+    catch (err)
+    {
+        console.log(err.message) // bar!
+    }
+}
+
+var iterator = generator()
+// Start execution till we get first yield value
+var foo = iterator.next()
+console.log(foo.value) // foo
+// resume execution throwing an exception 'bar'
+var nextThing = iterator.throw(new ERROR('bar'))
+
+
+summary:
+`yield` allows a generator function to pause its communication and pass control to an external system
+the external system can push a value into the generator function body
+the external system can throw an exception into the generator function body
+
+
+
+async/await built on generators
+
+generators can pause and resume:
+function* gen() {
+    const x = yield promise  // pause, yield promise out
+    console.log(x)           // resume when .next(value) called
+}
+
+manual way:
+const g = gen()
+const result = g.next()           // pause at yield, get promise
+result.value.then(data => {
+    g.next(data)                  // resume, pass resolved data in
+})
+
+async/await does this automatically:
+async function asyncGen() {
+    const x = await promise  // pause until promise resolves
+    console.log(x)           // resume with resolved value
+}
+
+mapping:
+yield promise  → await promise (pause, send promise out)
+.next(data)    → automatic (resume, pass resolved data in)
+.throw(error)  → automatic (throw if promise rejects)
+
+async/await = generators + automatic promise handling
+runtime automatically calls .next(resolvedValue) when promises resolve
+
+
+creating a ts project
+1- compilation
+compilation context is basically just a fancy term
+    for grouping of the files that ts
+     will parse and analyze to determine what is valid and what isn't
+
+tsconfig.json
+a file to provide information about which files, compiler options are in use and more
+it is easy to get started with it, put an empty obj `{}` in the tsconfig.json file, and run `tsc`
+    this way `tsc` will compile files in local and subdirs, it will also select few sane default compiler options
+
+- therefore, you can customize the compiler options using compilerOptions:
+{
+  "compilerOptions": {
+
+    /* Basic Options */                       
+    "target": "es5",                       /* Specify ECMAScript target version: 'ES3' (default), 'ES5', 'ES2015', 'ES2016', 'ES2017', or 'ESNEXT'. */
+    "module": "commonjs",                  /* Specify module code generation: 'commonjs', 'amd', 'system', 'umd' or 'es2015'. */
+    "lib": [],                             /* Specify library files to be included in the compilation:  */
+    "allowJs": true,                       /* Allow js files to be compiled. */
+    "checkJs": true,                       /* Report errors in .js files. */
+    "jsx": "preserve",                     /* Specify JSX code generation: 'preserve', 'react-native', or 'react'. */
+    "declaration": true,                   /* Generates corresponding '.d.ts' file. */
+    "sourceMap": true,                     /* Generates corresponding '.map' file. */
+    "outFile": "./",                       /* Concatenate and emit output to single file. */
+    "outDir": "./",                        /* Redirect output structure to the directory. */
+    "rootDir": "./",                       /* Specify the root directory of input files. Use to control the output directory structure with --outDir. */
+    "removeComments": true,                /* Do not emit comments to output. */
+    "noEmit": true,                        /* Do not emit outputs. */
+    "importHelpers": true,                 /* Import emit helpers from 'tslib'. */
+    "downlevelIteration": true,            /* Provide full support for iterables in 'for-of', spread, and destructuring when targeting 'ES5' or 'ES3'. */
+    "isolatedModules": true,               /* Transpile each file as a separate module (similar to 'ts.transpileModule'). */
+
+    /* Strict Type-Checking Options */        
+    "strict": true,                        /* Enable all strict type-checking options. */
+    "noImplicitAny": true,                 /* Raise error on expressions and declarations with an implied 'any' type. */
+    "strictNullChecks": true,              /* Enable strict null checks. */
+    "noImplicitThis": true,                /* Raise error on 'this' expressions with an implied 'any' type. */
+    "alwaysStrict": true,                  /* Parse in strict mode and emit "use strict" for each source file. */
+
+    /* Additional Checks */                   
+    "noUnusedLocals": true,                /* Report errors on unused locals. */
+    "noUnusedParameters": true,            /* Report errors on unused parameters. */
+    "noImplicitReturns": true,             /* Report error when not all code paths in function return a value. */
+    "noFallthroughCasesInSwitch": true,    /* Report errors for fallthrough cases in switch statement. */
+
+    /* Module Resolution Options */           
+    "moduleResolution": "node",            /* Specify module resolution strategy: 'node' (Node.js) or 'classic' (ts pre-1.6). */
+    "baseUrl": "./",                       /* Base directory to resolve non-absolute module names. */
+    "paths": {},                           /* A series of entries which re-map imports to lookup locations relative to the 'baseUrl'. */
+    "rootDirs": [],                        /* List of root folders whose combined content represents the structure of the project at runtime. */
+    "typeRoots": [],                       /* List of folders to include type definitions from. */
+    "types": [],                           /* Type declaration files to be included in compilation. */
+    "allowSyntheticDefaultImports": true,  /* Allow default imports from modules with no default export. This does not affect code emit, just typechecking. */
+
+    /* Source Map Options */                  
+    "sourceRoot": "./",                    /* Specify the location where debugger should locate ts files instead of source locations. */
+    "mapRoot": "./",                       /* Specify the location where debugger should locate map files instead of generated locations. */
+    "inlineSourceMap": true,               /* Emit a single file with source maps instead of having a separate file. */
+    "inlineSources": true,                 /* Emit the source alongside the sourcemaps within a single file; requires '--inlineSourceMap' or '--sourceMap' to be set. */
+
+    /* Experimental Options */                
+    "experimentalDecorators": true,        /* Enables experimental support for ES7 decorators. */
+    "emitDecoratorMetadata": true          /* Enables experimental support for emitting type metadata for decorators. */
+  }
+}
+
+
+ts compiler
+to compile ts files to js we can do one of these following cmds:
+    run tsc and it will look for tsconfig.json in the current
+        as well as all parent folders till it finds it.
+    run `tsc -p ./path-to-project-directory`
+        Of course the path can be absolute or relative to the current directory.
+    run 
+        tsc -w and it will watch your ts project files for changes.
+
+which files?
+use `include` or `exclude` to specify files/folders/globs, ex:
+{
+    "include": [
+        "./"
+    ],
+    "exclude": [
+        "./**/*other.ts"
+    ]
+}
+this will not compile any file ending with `other.ts`
+globs are wildcard patterns used to match multiple files or folders at once.
+    In tsconfig.json, they help you include or exclude groups of files without listing each one individually.
+**    	Matches any number of directories (recursively)	      src/**/*.ts matches ALL .ts files in src and any subfolder
+
+`files` option
+you can use files to be explicit:
+{
+    "files":[
+        "./types.ts"
+        "./app.ts"
+    ]
+}
+but it is not recommended as you have to keep updating it.
+    instead use include to just add the containing folder.
+
+declaration spaces
+there are two declaration spaces in ts: 
+    the variable declaration space and
+    the type declaration space.
+These concepts are explored below
+- type Declaration space
+    type declaration space contains stuff that can be used as a type annotation.
+        E.g. the following are a few type declarations:
+            class Foo {};
+            interface Bar {};
+            type Bas = {};
+        means that you can use `Foo`, `Bar`, `Bas`, etc. as a type annotation. E.g.:
+            var foo: Foo;
+            var bar: Bar;
+            var bas: Bas;
+- variable declaration space
+    variable declaration space contains stuff that you can use as a variable.
+        We saw that having class Foo contributes a type Foo to the type declaration space.
+        Guess what?
+        It also contributes a variable Foo to the variable declaration space as shown below:
+            class Foo {};
+            var someVar = Foo;
+
+    this is great as sometimes you want to pass classes around as variables.
+        Remember that:
+        we couldn't use something like an `interface` that is only in the type declaration space as a variable.
+    similarly something that you declare with var,
+        is only in the variable declaration space and cannot be used as a type annotation:
+            var foo = 123;
+            var bar: foo; // ERROR: "cannot find name 'foo'"
+            the reason why it says cannot find name is 
+                because the name foo is not defined in the type declaration space.
+
+modules
+- global module
+    by default when you start typing code in a
+        new ts file your code is in a global namespace.
+            as a demo consider a file foo.ts:
+                var foo = 123;
+            
+            if you now create a new file bar.ts in the same project,
+                you will be allowed by the ts type system 
+                    to use the variable foo as if it was available globally:
+
+
+    needless to say having a global namespace   
+         is dangerous as it opens your code up for naming conflicts.
+          We recommend using file modules which are presented next.
+- file module
+    also called external modules
+    if you have an import or an export
+         at the root level of a ts file 
+            then it creates a local scope within that file
+        so if we were to change the previous `foo.ts`
+         to the following (note the export usage):
+            // foo.ts
+            `export var foo = 123`
+        we will no longer have `foo` in the global namespace.
+        so:
+            // bar.ts
+            var bar = foo // ERROR "cannot find name 'foo'"
+        now we need to explicitly import it
+            // bar.ts
+            import { foo } from "./foo"
+            var bar = foo // allowed
+    using `import` in bar.ts not only allows you to bring in stuff from other files.
+        but also marks the file `bar.ts` as a module and therefore,
+            declarations in `bar.ts` dont pollute the global namespace either
+        if a file (foo.ts) uses `import` or `export`:
+            -> foo.ts is a module (has its own scope)
+            -> foo does NOT pollute global namespace
+            -> other files must import to use foo
+        if a file (bar.ts) doesnt use `import` or `export`
+            -> bar.ts is a script (no module markers)
+            -> bar DOES pollute the global namespace
+            -> Any file can access bar without importing
+        - export {} // Makes this file a module with no exports
+    ANY file with at least one import or export
+         at the root level becomes a module 
+         and gets its own isolated scope.
+there is a lot of power and usability packed into the 
+    ts external module pattern. 
+    here we discuss its power and some patterns
+    needed to reflect real world usages.
+
+the ts module ecosystem used to be a mess
+     with many competing standards.
+     here's what to do today:
+    what to use (2025)
+    
+    - in tsconfig.json
+    {
+        "compilerOptions":
+        {
+            "module": "commonjs"
+        }
+    }
+
+    - write code using ES module syntax:
+    // DO THIS
+    import { foo } from './foo';
+    export const bar = 123;
+
+    - DON'T use old syntax:
+    // DON'T DO THIS (old style)
+    import foo = require('foo');    
+    ts can compile to different js module formats,
+        but commonjs + ES module syntax is
+            the standard that works everywhere
+            (Node.js, bundlers, etc.).
+
+ES Module syntax
+    - exporting a variable (or type)
+        is as easy as prefixing the keyword export e.g.
+        // file `foo.ts`
+        export let someVar = 123;
+        export type SomeType =
+        {
+            foo: string;
+        };
+
+    - exporting a variable or type
+        in a dedicated export statement e.g.
+        // file `foo.ts`
+        let someVar = 123;
+        type SomeType =
+        {
+            foo: string;
+        };
+        export
+        {
+            someVar,
+            SomeType
+        };
+
+    - exporting a variable or type in a 
+        dedicated export statement with renaming e.g.
+        // file `foo.ts`
+        let someVar = 123;
+        export { someVar as aDifferentName };
+
+
+    - import a variable or a type using import e.g.
+        // file `bar.ts`
+        import { someVar, SomeType } from './foo';
+
+    - import a variable or a type using import with renaming e.g.
+        // file `bar.ts`
+        import { someVar as aDifferentName } from './foo';
+
+    - import everything from a module 
+        into a name with import * as e.g.
+            // file `bar.ts`
+            import * as foo from './foo';
+            //  you can use `foo.someVar` and 
+            // `foo.SomeType` and anything else
+            //  that foo might export.
+    - import a file only for its side effect
+        with a single import statement:
+            import 'core-js'; // a common polyfill library
+
+default exports/imports
+we will see how to export using `export default`
+    - before a variable (no let / const / var needed)
+    - before a function
+    - before a class
+    // some var
+    export default someVar = 123;
+
+    // OR Some function
+    export default function someFunction() { }
+
+    // OR Some class
+    export default class SomeClass { }
+
+import using the  import someName from "someModule"
+        syntax (you can name the import whatever you want) e.g.
+    import someLocalNameForThisFile from "../foo";
+
+module paths
+
+i am just going to assume moduleResolution: "Node".
+    this is the option you should have in your ts config.
+    this setting is implied automatically by module:commonjs.
+    - there are two distinct kinds of modules.
+      the distinction is driven by the path section of
+      the import statement (e.g. import foo from 'THIS IS THE PATH SECTION').
+        - relative path modules
+            (where path starts with . e.g. ./someFile or ../../someFolder/someFile etc.)
+        - other dynamic lookup modules ('core-js', 'typestyle' or 'react' ...)
+
+        the main difference is how the module is resolved on the file system.
+            i will use a conceptual term place that 
+                I will explain after mentioning the lookup pattern.
+
+relative path modules
+easy, just follow the relative path `:)` ex:
+    if file `bar.ts` does `import * as foo from './foo'`  then place `foo` must exist in the same folder.
+    if file `bar.ts` does `import * as foo from '../foo'`  then place `foo` must exist in the same folder.
+    if file `bar.ts` does `import * as foo from '../someFolder/foo'`   then one folder up, there must be a folder `someFolder` with a place `foo`
+
+
+dynamic lookup
+typescript module resolution
+    when you write import x in typescript, it searches in this order:
+    1 - built in modules first:
+        import fs from 'fs' // core module, returns immediately 
+    2 - rel/abs path:
+        import './foo' // looks for: 
+            // 1. ./foo.ts
+            // 2. ./foo.tsx
+            // 3. ./foo.d.ts (type declaration file)
+            // 4. ./foo.js (if allowJs: true)
+            // 5. ./foo.jsx (if allowJs: true)
+            // 6. ./foo/package.json → "types" or "typings" field
+            // 7. ./foo/index.ts
+            // 8. ./foo/index.tsx
+            // 9. ./foo/index.d.ts
+    3 - package imports:
+        import 'react'   //  searches up the directory tree:
+                         // ./node_modules/react
+                         // ../node_modules/react
+                         // ../../node_modules/react
+                         // ... all the way to root
+                         // looks for package.json → "types" or "typings" field first
+                         // then checks node_modules/@types/react (definitely typed)
+    key points:
+        file extensions tried: .ts → .tsx → .d.ts (+ .js/.jsx if allowJs: true)
+        folder resolution: checks package.json "types"/"typings" field first, then "main", then index.ts
+        module type: uses package.json "type" field ("module" = esm, "commonjs" = commonjs)
+        searches upward: keeps going up directories until it finds node_modules or hits root
+        if nothing found: throws "not found" error
+
+you can declare a module globally
+    for your project by using declare module 'somePath'
+    and then imports will resolve magically to that path
+        // global.d.ts
+        declare module 'foo'
+        {
+            // Some variable declarations
+            export var bar: number;   
+        }
+    and then
+        // anyOtherTsFileInYourProject.ts
+        import * as foo from 'foo';
+        // ts assumes (without doing any lookup) that
+        // foo is {bar : number}
+    
+import/require for importing type only
+    the following statement:
+        import foo = require('foo');
+    does 2 things:
+        - imports the type information of the foo module.
+        - specifies a runtime dependency on the foo module.
+    what does that mean?
+     ts can use imports just for type-checking,
+        without actually including them in the generated js.
+        the statement:
+            import foo = require('foo')
+            // does 2 things:
+                1 - type space:
+                    tells ts about `foo`'s types (for compile time checks)
+                2 - var space:
+                    creates a runtine dependency (js will actually load the module)
+        but here is the trick:
+            if u only use the import in the type space (not in actual ts code)
+                js removes it from the output:
+                ex1:
+                    import foo = require('foo')
+                    let bar = foo // used as val (var space)
+                generated js:
+                    var foo = require('foo')
+                    var bar = foo
+                
+                ex2:
+                    import foo = require('foo')
+                    let bar: foo // used as a TYPE only (type space)
+                generated js:
+                    // output.js
+                    var bar; // import was REMOVED - types don't exist at runtime
+                
+                ex3:
+                    // new ES6 syntax
+                    import type { Request } from 'express' // only for types
+                    // express library NOT included in your bundle
+                    // but you still get type-checking for Request type
+                    function handler(req: Request)
+                    {
+                        // type checking works! ..
+                    }
+
+lazy loading
+the problem:
+    import foo = require('foo') // creates a runtime dependency
+    but if you only use foo in type annotations,
+         ts removes the import from js
+    this means you can declare types 
+        at the top without loading the module
+        until you actually need it
+    how it works:
+        import foo = require('foo') // at top of file
+        var bar: foo.SomeType // only used as TYPE
+    compiled js:
+        // import is GONE - no require('foo') in the output
+        var bar;
+    
+    when you actually need it at runtime:
+    export function loadFoo()
+    {
+        var _foo: typeof foo = require('foo'); // NOW load it
+        // use _foo here
+    }
+
+    lazy loading use case:
+    import foo = require('foo') // top of file for types only
+
+    export function loadFoo()
+    {
+        var _foo: typeof foo = require('foo') // actually load here
+        // use _foo
+    }
+    how it works:
+        - top `import foo = ... ` only gives us types (removed from js)
+        - `typeof foo = ... ` use `foo`'s type without using `foo` as value
+        - require inside function = actual runtime loading when function called
+
+    why:
+        - web apps: load code only when user visits route
+        - node apps: load modules only when needed (faster startup)
+
+    breaking circular dependencies:
+        - module a imports module b
+        - module b imports module a
+        - = circular dependency
+        - solution: one side uses type only import (lazy) other loads normally
+        ex of the problem:
+            fileA.ts:
+                import { B } from './fileB'  // loads fileB
+                export class A
+                {
+                    useB()
+                    {
+                        return new B()
+                    }
+                }
+            fileB.ts:
+                import { A } from './fileA'  // loads fileA
+                export class B
+                {
+                    useA()
+                    {
+                        return new A()
+                    }
+                }
+            // at runtime
+            1 - load fileA -> needs fileB
+            2 - load fileB -> needs fileA (which is still loading)
+            3 - fileA not ready yet -> error or undefined
+        the solution:
+            break the circular loading by making one side type only:
+            fileA.ts:
+                import type { B } from './fileB' // type only no runtime loading
+                export class A
+                {
+                    useB(b: B) // b is passed in instead
+                    {
+                        // use b
+                    }
+                }
+            fileB.ts:
+                import { A } from './fileA' // normal import loads fileA (entire file)
+                export class B
+                {
+                    useA()
+                    {
+                        use A // works cuz A is fully loaded
+                    }
+                }
+    use case: ensure import
+        import foo = require('./foo')
+        import bar = require('./bar')
+        import bas = require('./bas')
+
+        const ensureImport: any = foo && bar && bas
+    
+        // Uses foo, bar, bas as values (not just types)
+        // ts sees: "oh they're being used as variables"
+        // keeps the imports in the js output
+
+global.d.ts
+again, use file based modules instead of global namespace. for reasons mentionned up..
+but, u can use a file called `global.d.ts`
+     to put interfaces/types in the global namespace 
+        to make it easy to have some types magically available fpr consumption in all your ts code
+
+an other use case for `global.d.ts` file is to declare compile time constants
+    that are being injected into the source code by webpack via the
+global.d.ts can declare things that ts
+    should know about but aren't in your actual ts files
+    (like build tool injected variables).
+
+namespaces
+namespaces provide a conveniant syntax around a common pattern in js
+
+(function(something)
+{
+    something.foo = 123;
+})(something || (something = {}))
+`something || (something = {})` allows an anonymous fnc `function(something) {}` to add stuff
+    to an existing obj (the `something ||` portion) or start a new obj then add stuff to it
+    (the `|| (something = {})` portion). -> u can hve 2 such blocks split by some exec boundary:
+this is commonly used in the js land
+    for making sure that stuff doesn't leak into the global namespace
+but luckily ts provides the `namespace` keyword to group these:
+namespace Utility
+{
+    export function log(msg)
+    {
+        console.log(msg);
+    }
+    export function error(msg)
+    {
+        console.error(msg);
+    }
+}
+// usage
+Utility.log('Call me');
+Utility.error('maybe!');
+
+the `namespace` keyword generates same js we saw earlier:
+var Utility;
+(function (Utility)
+{
+    function log(msg)
+    {
+        console.log(msg);
+    }
+    Utility.log = log;
+    function error(msg)
+    {
+        console.error(msg);
+    }
+    Utility.error = error;
+})(Utility || (Utility = {}));
+Utility.log('Call me');
+Utility.error('maybe!');
+
+one thing to note is that namespaces can be nested
+    so you can do stuff like namespace Utility.Messaging
+        to nest a Messaging namespace under Utility.
+
+node.js quickStart
+setup node.js project with typescript:
+
+1 - create package.json
+npm init -y
+
+2 - install typescript
+npm install typescript --save-dev
+
+3 - install node type definitions
+npm install @types/node --save-dev
+// gives typescript info about node.js built in modules (fs http path etc)
+
+4 - create tsconfig.json
+npx tsc --init --rootDir src --outDir lib --esModuleInterop --resolveJsonModule --lib es6,dom --module commonjs
+
+5 - done
+// typescript code goes in src folder
+// compiled javascript goes in lib folder
+// can now use node modules with types:
+import * as fs from 'fs' // typescript knows what fs is
+
+
+bundling dist and build process
+
+the problem:
+what you write (development):
+    src/
+        app/
+            app.tsx          // typescript + react code
+            utils.ts
+            api.ts
+        components/
+            Button.tsx
+            Header.tsx
+
+what the browser needs (production):
+    - plain javascript (no typescript)
+    - one or few bundled files (not 100 separate files)
+    - minified code (smaller size)
+    - compatible with old browsers
+
+the browser cant run typescript directly
+    it only understands javascript
+
+development mode (npm start)
+npm start // runs webpack dev server
+
+what happens:
+    1 - webpack reads your entry point: src/app/app.tsx
+    2 - follows all imports:
+        import React from 'react'           // finds in node_modules
+        import { Button } from './Button'   // finds in your src folder
+    3 - typescript compilation: .tsx -> .js (using ts loader)
+    4 - bundles everything: all your files + react + dependencies -> one big javascript file
+    5 - serves it in memory: webpack dev server runs at http://localhost:8080
+    6 - hot reload: when you edit app.tsx it rebuilds and refreshes browser automatically
+
+output (in memory not on disk):
+    http://localhost:8080/build/main.abc123.js  // one bundled file with all your code
+
+production build (npm run build)
+npm run build // runs webpack in production mode
+
+what happens:
+    same process as development but:
+        - minifies code: remove whitespace shorten variable names
+        - tree shaking: remove unused code
+        - optimizes: make files as small as possible
+    writes to disk: creates actual files in public/ or dist/ folder
+
+output (on disk):
+    public/
+        index.html                    // your html file
+        build/
+            main.a3f2b9c1.js         // your bundled minified js
+            main.a3f2b9c1.js.map     // source map for debugging
+
+the weird hash (a3f2b9c1) is for cache busting
+    when you update code the filename changes so browsers download the new version
+
+bundling
+problem: you write code in many files:
+    app.tsx
+    utils.ts
+    api.ts
+    Button.tsx
+    Header.tsx
+
+solution: webpack combines them into one (or few) files:
+    main.js  // contains all your code
+
+why:
+    - fewer http requests (faster loading)
+    - resolves dependencies (knows what imports what)
+    - optimizes (removes unused code)
+
+transpilation (typescript -> javascript)
+what you write:
+    const greet = (name: string): string => {
+        return `Hello ${name}`
+    }
+
+what the browser gets:
+    var greet = function(name) {
+        return "Hello " + name
+    }
+
+typescript types are completely removed
+    they only exist during development for error checking
+
+the dist or public folder
+common names:
+    - dist/ (distribution)
+    - build/
+    - public/
+    - out/
+
+this folder contains production ready files that you upload to your server
+
+development:
+    src/app/app.tsx         // you edit this
+
+production:
+    dist/main.abc123.js     // users download this
+
+source maps (.map files)
+when something breaks in production the error shows:
+    ERROR at main.abc123.js:1:45678
+
+but your original code had nice variable names and multiple files
+
+source maps let you debug minified code by mapping it back to your original typescript files
+
+project structure example:
+react-typescript/
+    src/                      // your source code (what you edit)
+        app/
+            app.tsx          // entry point
+        templates/
+            index.html       // html template
+    
+    public/                   // output folder (generated dont edit)
+        index.html           // final html
+        build/
+            main.xyz.js      // bundled js
+    
+    node_modules/             // dependencies (react etc)
+    package.json              // project config
+    tsconfig.json             // typescript config
+    webpack.config.js         // bundler config
+
+the complete flow
+development:
+    1 - you edit: src/app/app.tsx
+    2 - webpack sees the change
+    3 - ts loader: app.tsx -> app.js (typescript -> javascript)
+    4 - webpack bundles: app.js + react + all dependencies -> main.js
+    5 - dev server serves it in memory at localhost:8080
+    6 - browser auto refreshes with new code
+
+production:
+    1 - run: npm run build
+    2 - webpack processes everything
+    3 - outputs to: public/build/main.[hash].js
+    4 - upload public/ folder to your server
+    5 - users visit your website and download main.js
+
+common tools:
+    webpack: bundles all your files into one
+    ts loader: converts typescript to javascript
+    webpack dev server: local server for development
+    babel: converts modern js to old js (browser compatibility)
+    vite: modern alternative to webpack (faster)
+
+why not just write plain javascript:
+you could but modern development gives you:
+    - typescript: catch errors before running code
+    - jsx/tsx: write html like syntax in javascript
+    - modules: split code into organized files
+    - npm packages: use thousands of pre built libraries
+    - hot reload: see changes instantly
+    - optimization: automatic minification and compression
+
+without build tools you would have to:
+    - write everything in one file (or manually link 100 script tags)
+    - no typescript
+    - no jsx
+    - no npm packages
+    - manually refresh browser every change
+    - manually minify code
+
+summary:
+    development: write typescript -> webpack bundles -> serves at localhost -> hot reload
+    production: write typescript -> webpack bundles + minifies -> outputs to dist/ -> upload to server
+    you write modern code build tools convert it to browser compatible code
+
+
+
+
+
+library quickstart
+- using modules written in ts is super fun, as you get great compile safety and autocomplete
+- ts modules can be consumed both in the nodejs (as is) browser (with something like webpack)
+
+creating a high quality ts module is simple.
+    assume the following desired folder structure for your package:
+        package
+        ├─ package.json
+        ├─ tsconfig.json
+        ├─ src
+        │  ├─ index.ts
+        │  ├─ foo.ts
+        │  └─ ...All your source files (Authored)
+        └─ lib
+        ├─ index.d.ts.map
+        ├─ index.d.ts
+        ├─ index.js
+        ├─ foo.d.ts.map
+        ├─ foo.d.ts
+        ├─ foo.js
+        └─ ... All your compiled files (Generated)
+    `src/index.ts`: Here you would export anything 
+        you expect to be consumed from your project.
+        ex:
+            `export { Foo } from './foo';`
+            // Exporting from this file makes it available for consumption
+            // when someone does :
+            `import { /* Here */ } from 'example';`
+    in your `tsconfig.json`:
+        - have {`compilerOptions`: `"outDir": "lib"` + `"declaration": true` + `"declarationMap": true}
+                |____________________________________________________________________________________|
+                                                    |
+                                                  that,
+         generates `.js`,  `.d.ts` (declations for type safety) and 
+            `.d.ts.map` (enables `declaration .d.ts` => `source .ts` IDE navigation) in the lib folder
+        
+        - have `include: ["src"]` < This includes all the files from the src dir.
+
+    in your package.json:
+        - have `"main" : "lib/index"` < this tells to load lib/index.js for runtime code
+        - have `"types": "lib/index" < this tells ts to load `lib/index.d.ts` for type checking
+
+    ex packages:
+    - `npm install typestyle for css safe type styling withing ts
+        usage: `import { style } from 'typestyle';` will be completely type safe
+
+
+managing dependencies
+devDependencies
+    use devDependencies for packages needed only during development
+        (e.g., prettier, typescript). 
+        this prevents them from being installed for users of your package.
+
+    ts is typically a devDependency
+        because consumers don’t need it to use your package.
+
+    js types (@types/...) should also go in devDependencies.
+        users should manage type versions themselves 
+            due to frequent breaking changes in the js ecosystem.
+            you can suggest them in peerDependencies if needed.
+
+peerDependencies
+    if your package depends on a package that it heavily works with (not works using):
+        e.g. react
+        put them in peerDependencies
+
+    to test them locally:
+        also put them in devDependencies
+
+    when you are developing the package:
+        you get the version from devDependencies
+
+    when someone installs your package:
+        they will not get this dependency
+            (npm i foo does not install devDependencies of foo)
+        but they will get a warning to install the missing peerDependencies
+
+    why:
+        avoiding duplicates
+            if your react component library bundled react:
+                users would have two copies of react
+                breaks hooks doubles bundle size
+            by using peer dependencies:
+                user provides react you work with their version
+
+    npm install behavior:
+        user has react 18.1.0
+        npm sees your library needs react ^18.0.0
+        npm checks: 18.1.0 satisfies ^18.0.0
+        npm uses existing react (no download no duplicate)
+        
+        if user has no react:
+            npm 3-6: shows warning user installs manually
+            npm 7+: auto installs it
+
+    key rule:
+        either/or never both
+        if you put react in peerDependencies dont put it in dependencies
+
+
+
+
+ts's type system
+types are annotated using `:TypeAnnotation` syntax
+
+var num: number = 123;
+function identity(num: number): number {
+    return num;
+}
+
+primitive types
+js primitive types are well represented
+    in the ts type system. 
+    this means string, number,
+    boolean as demonstrated below:
+    var num: number
+    var str: string
+    var bool: boolean
+
+    num = 123
+    num = 123.456
+    num = '123' // ERROR
+
+    str = '123'
+    str = 123 // ERROR
+
+    bool = true
+    bool = false
+    bool = 'false' // ERROR
+
+arrays
+ts provides dedicated type syntax for arrays
+    to make it easier for you to annotate and document your code.
+    the syntax is basically postfixing `[]` to any valid type annotation
+        (e.g. `:boolean[]`).
+        it allows you to safely do any array manipulation that 
+            you would normally do and protects you from errors
+                like assigning a member of the wrong type.
+    this is demonstrated below:
+    var boolArray: boolean[];
+
+    boolArray = [true, false];
+    console.log(boolArray[0]); // true
+    console.log(boolArray.length); // 2
+    boolArray[1] = true;
+    boolArray = [false, false];
+
+    boolArray[0] = 'false'; // ERROR!
+    boolArray = 'false'; // ERROR!
+    boolArray = [true, 'false']; // ERROR!
+
+
+interfaces
+interfaces are the core way in ts
+    to compose multiple type annotations into a 
+        single named annotation. consider the following example:
+
+    interface Name
+    {
+        first: string;
+        second: string;
+    }
+
+    var name: Name;
+    name =
+    {
+        first: 'John',
+        second: 'Doe'
+    };
+
+    name =
+    {           // ERROR : `second` is missing
+        first: 'John'
+    };
+    name =
+    {           // ERROR : `second` is the wrong type
+        first: 'John',
+        second: 1337
+    };
+
+
+special types
+beyond the primitive types that have been covered
+    there are a few types that have special meaning in ts.
+    these are `any`, `null`, `undefined`, `void`.
+
+any:
+the `any` type holds a special place in the ts type system.
+    it gives you an escape hatch from the type system 
+        to tell the compiler to bugger off.
+        `any` is compatible with any and all types in the type system.
+        this means that anything can be assigned to it
+            and it can be assigned to anything
+
+    var power: any
+
+    // takes any and all types
+    power = '123'
+    power = 123
+
+    // is compatible with all types
+    var num: number
+    power = num
+    num = power
+
+if you are porting js code to ts,
+    you are going to be close friends with any in the beginning.
+    however, don't take this friendship too seriously
+    as it means that it is up to you to ensure the type safety.
+    you are basically telling the compiler to not do any meaningful static analysis.
+
+
+
+`null` and `undefined`
+how they are treated by the type system
+    depends on the `strictNullChecks` compiler flag (we cover this flag later)
+    when in `strictNullCheck:false`, the `null` and `undefined` 
+        js literals are effectively treated by the type system 
+        the same as something of type any.
+    var num: number
+    var str: string
+
+    // these literals can be assigned to anything
+    num = null
+    str = undefined
+
+:void
+use `:void` to signify that a fnc doesnt have a return type:
+    function log(message) : void 
+    {
+        console.log(message)
+    }
+
+generics
+many algorithms and data structures in 
+    cs do not depend on the actual type of the obj.
+    however, you still want to enforce a constraint between
+    various variables. A simple toy example is a function
+    that takes a list of items and returns a reversed list of items.
+    the constraint here is between what is passed in to
+     the function and what is returned by the function:
+     function reverse<T>(items: T[]): T[]
+     {
+        var toreturn = []
+        for (let i = items.length - 1; i >= 0; i--)
+        {
+            toreturn.push(items[i])
+        }
+        return toreturn
+    }
+
+    var sample = [1, 2, 3]
+    var reversed = reverse(sample)
+    console.log(reversed); // 3,2,1
+
+    // safety!
+    reversed[0] = '1';     // Error!
+    reversed = ['1', '2']; // Error!
+
+    reversed[0] = 1;       // Okay
+    reversed = [1, 2];     // Okay
+    here you are basically saying that the function
+    reverse takes an array (items: T[]) of some type T 
+        (notice the type parameter in reverse<T>)
+        and returns an array of type T (notice : T[]). 
+        because the reverse function returns items 
+            of the same type as it takes, 
+            ts knows the reversed variable is 
+            also of type number[] and will give you type safety.
+            similarly if you pass in an array of string[] to the 
+                reverse function the returned result is also an 
+                array of string[] and you get similar type safety
+                as shown below:
+                var strArr = ['1', '2'];
+                var reversedStrs = reverse(strArr); // ['2', '1']
+                reversedStrs = [1, 2]; // Error!
+    
+    in fact js arrays already have a `.reverse` function
+    and ts does indeed use generics to define its structure:
+        interface Array<T>
+        {
+            reverse(): T[];
+            // ...
+        }
+        this means that you get type safety when calling `.reverse` on any array as shown below:
+        we will discuss more about the `Array<T>` interface later
+        when we present lib.d.ts in the section "ambient declarations".
+
+union type
+
+quite commonly in jsJavaScript you want to allow
+    a property to be one of multiple types
+    e.g. a string or a number.
+    this is where the union type 
+    (denoted by | in a type annotation e.g. string|number) comes in handy. 
+    a common use case is a function that can take a single object
+     or an array of the object e.g.:
+    function formatCommandline(command: string[] | string) // arr of str or str
+    {
+        var line = '';
+        if (typeof command === 'string')
+        {
+            line = command.trim();
+        }
+        else
+        {
+            line = command.join(' ').trim();
+        }
+
+        // Do stuff with line: string
+    }
+
+intersection type
+`extend` is a very common pattern in js
+    where you take two objects and create a new one
+    that has the features of both these objects.
+    an intersection type allows you to use this pattern 
+    in a safe way as demonstrated below:
+    // T and U are "type variables" - placeholders for whatever types you pass in
+    // `T & U` means "a type that has ALL properties from both T AND U"
+    function extend<T, U>(first: T, second: U): T & U
+    {
+        return { ...first, ...second };
+    }
+
+
+    const x = extend({ a: "hello" }, { b: 42 });
+
+    // x now has both `a` and `b`
+    const a = x.a; // "hello"
+    const b = x.b; // 42
+
+
+tuples
+    its simply a container of a fixed length of elements
+    js doesn't have first class tuple support.
+    people generally just use an array as a tuple.
+    this is exactly what the ts type system supports.
+    tuples can be annotated using  `: [typeofmember1, typeofmember2]` etc. 
+    a tuple can have any number of members. 
+    tuples are demonstrated in the below example:
+    var nameNumber: [string, number];
+    // okay
+    nameNumber = ['Jenny', 8675309];
+    // error!
+    nameNumber = ['Jenny', '867-5309'];
+
+    combine this with the destructuring support in ts,
+    tuples feel fairly first class despite being arrays underneath:
+
+
+type alias
+ts provides convenient syntax for providing names
+    for type annotations that you would like to
+    use in more than one place.
+    The aliases are created using the `type SomeName = someValidTypeAnnotation`
+    syntax. An example is demonstrated below:
+        type StrOrNum = string | number;
+        // usage: just like any other notation
+        var sample: StrOrNum;
+        sample = 123; // good 
+        sample = '123'; // good
+        sample = true; // error
+    unlike an interface you can give a type alias
+        to literally any type annotation
+        (useful for stuff like union and intersection types).
+        here are a few more examples to make you familiar with the syntax:
+            type Text = string | { text: string };
+            type Coordinates = [number, number];
+            type Callback = (data: string) => void;
+
+
+
+js migration guide
+assuming:
+    u know js
+    u know patterns & build tools (ex: webpack) used in the prj
+    with that assumption out of the way, follow these steps:
+        - add a `tsconfig.json`
+        - change your source code file exts from `.js` to `.ts`
+        - suppress any errors using `any`
+        - write new code in ts and make as little use of any as possible.
+        - go back to the old code and start adding type annotations and fix identified bugs.
+        - use ambient definitions for third party js code.
+    
+    let us discuss a few of these points further.
+        note that all js is valid ts. 
+        that is to say that if you give the ts compiler 
+            some js -> the js emitted by the ts compiler will behave
+             exactly the same as the original js.
+             this means that changing the extension from
+              .js to .ts will not adversely affect your codebase.
+
+    suppressing errors
+        ts will immediately start typechecking ur code and ur original js code
+            might not be as neat as u thought it was hence you get diagnostic errors.
+            many of these errors u can suppress using `any` :
+            var foo = 123
+            var bar = 'hey'
+
+            bar = foo // error 
+        Here you can suppress this error (which makes sense)
+        with a type assertion as shown below
+            var foo = 123
+            var bar = 'hey'
+
+            bar = foo as any; // okay!
+
+        in other places you might want to
+            annotate something as any e.g.:
+        function foo()
+        {
+            return 1;
+        }
+        var bar = 'hey';
+        bar = foo(); // ERROR: cannot assign a number to a string
+
+        suppressed:
+        function foo(): any      // Added `any`
+        {
+            return 1;
+        }
+        var bar = 'hey';
+        bar = foo(); // okay!
+
+        note: suppressing errors is dangerous,
+            but it allows you to take notice of errors in your
+            new ts code. You might want to leave `// TODO`: comments as you go along.**
+
+    third party javascript
+
+    vendor.d.ts or library.d.ts
+        quick hack to keep migrating js -> ts
+        declare var $: any
+        or
+        declare type jquery = any
+        declare var $: jquery
+        prefer @types from definitelytyped first
+
+    third party npm modules
+        declare module "some-lib"
+        then import as usual
+        import * as lib from "some-lib"
+
+    external non js resources
+        declare module "*.css"
+        declare module "*.html"
+        allows: import * as s from "./file.css"
+
+    put these in global.d.ts for project wide declarations
+
+
+@types
+definitely typed is one of typescript's greatest strengths
+    the community has documented the nature
+        of nearly 90% of the top js projects out there
+
+this means you can use these projects
+    in a very interactive and exploratory manner
+        no need to have the docs open in a separate window
+        and making sure you don't make a typo
+
+using @types
+installation is fairly simple as it just works on top of npm
+    npm install @types/jquery --save-dev
+
+@types supports both global and module type definitions
+
+global @types
+    by default any definitions that support global consumption
+        are included automatically
+        e.g. for jquery you should be able to just start using $ globally in your project
+
+    however for libraries (like jquery)
+        generally recommend using modules
+
+module @types
+    after installation no special configuration is required
+        you just use it like a module e.g.:
+        import * as $ from "jquery"
+        // use $ at will in this module
+
+controlling globals
+    having a definition that allows global leak in automatically
+        can be a problem for some teams
+        so you can choose to explicitly only bring in the types
+            that make sense using the tsconfig.json compilerOptions.types e.g.:
+    {
+        "compilerOptions": {
+            "types" : [
+                "jquery"
+            ]
+        }
+    }
+    the above shows a sample where only jquery will be allowed to be used
+        even if the person installs another definition like npm install @types/node
+            its globals (e.g. process) will not leak into your code
+            until you add them to the tsconfig.json types option
+
+ambient declarations
+    allow you to safely use existing popular js libraries
+        and incrementally migrate your 
+            javascript/coffeescript/other-compile-to-js-language project to ts.
+    declaration files
+        you can tell ts that you are trying to describe code that exists elsewhere
+        (e.g. written in js/.../the runtime environment like the browser or node.js)
+        using the `declare` keyword. as a quick example:
+        foo = 123; // error: `foo` is not defined
+        vs.
+        declare var foo: any;
+        foo = 123; // allowed
+    you have the option of putting these declarations in a `.ts` file or in a `.d.ts` file.
+     we highly recommend that in your real world projects you use a separate `.d.ts`    
+      (start with one called something like global.d.ts or vendor.d.ts).
+    if a file has the extension `.d.ts` then each root level definition 
+        must have the declare keyword prefixed to it.
+        this helps make it clear to the author that there 
+            will be no code emitted by ts. 
+            the author needs to ensure that the declared item will exist at runtime.
+    
+    variables:
+        to tell ts about the `process` variable you can do:
+        declare var process: any   // (on node.d.ts)
+        // now you can use process without ts complaining
+        process.exit()
+
+    prefer interfaces over any:
+        interface Process  // (on node.d.ts)
+        {
+            exit(code?: number): void
+        }
+        declare var process: Process
+        // now you get type safety and autocomplete
+
+    extending interfaces (declaration merging):
+        interface Process  // (on node.d.ts)
+        {
+            exit(code?: number): void
+        }
+        declare var process: Process
+
+        // later you can add to it:
+        interface Process
+        {  // same name
+            exitWithLogging(code?: number): void  // new method
+        }
+        // ts merges both Process interfaces automatically
+        // now Process has both exit() and exitWithLogging()
+
+    why interfaces over types:
+        interfaces can be extended/merged
+        types cannot
+
+
+interfaces
+interfaces have zero runtime JS impact.
+    there is a lot of power in ts interfaces to declare the structure of variables.
+
+following two are equivalent declarations,
+    the first uses an inline annotation, the second uses an interface:
+
+    // sample A
+    declare var myPoint: { x: number; y: number; };
+
+    // sample B
+    interface Point {
+        x: number; y: number;
+    }
+    declare var myPoint: Point;
+
+    the beauty of Sample B is that if someone authors a library
+         that builds on the `myPoint` library to add new members,
+         they can easily add to the existing declaration of `myPoint`:
+            // lib a.d.ts
+            interface Point
+            {
+                x: number; y: number;
+            }
+            declare var myPoint: Point;
+
+            // lib b.d.ts
+            interface Point
+            {
+                z: number;
+            }
+
+            // ur code
+            var myPoint.z; // allowed!
+    
+    this is because interfaces in ts are open ended.
+    this is a    vital tenet of ts that it allows you to
+     mimic the extensibility of js using interfaces.
+    
+    classes can implement interfaces
+    if u want to use classes that must follow an object structure that someone declared
+        for you in an `interface` you can use the `implements` keyword to ensure compatibility.
+
+        interface Point
+        {
+            x: number;
+            y: number;
+        }
+
+        class MyPoint implements Point
+        {
+            x: number;
+            y: number; // same as Point
+            // can add something else ... the rule is must have the interface's data
+        }
+
+    not every interface is implementable easily
+        interface Crazy
+        {
+            new (): {
+                hello: number
+            };
+        }
+        // means that the interface describes something
+            that can be called as a constructor using the new keyword.
+        
+        class CrazyClass implements Crazy
+        {
+            constructor()
+            {
+                return { hello: 123 };
+            }
+        }
+        const crazy = new CrazyClass(); // crazy would be { hello:123 }
+    
+    what `implements` does:
+    - checks if CLASS INSTANCES match the interface
+    - NOT the class itself
+
+    key difference:
+        var foo: Point = new MyPoint()  // valid, instance matches
+        var bar: Point = MyPoint        // error, class doesn't match
+
+    why:
+        - `new MyPoint()` creates object: { x: ..., y: ... }  valid, matches Point
+        - `MyPoint` is constructor function: [Function: MyPoint]  error, doesn't match Point
+
+    remember:
+        - `implements` = instance shape checker
+        - class itself != instance
+        - use `new` to get instance
+    practical ex:
+        interface AnimalConstructor
+        {
+            new (name: string): { name: string; makeSound(): void };
+        }
+
+        class Dog
+        {
+            constructor(public name: string) {}
+            makeSound() { console.log("Woof!"); }
+        }
+
+        class X
+        {
+            constructor() {}
+            makeSound() { console.log("XXXXXXXXXXX"); }
+        }
+
+        // fnc that accepts ANY constructor matching the interface
+        function createAnimal(Ctor: AnimalConstructor, name: string)
+        {
+            return new Ctor(name);  // call the constructor
+        }
+
+        const dog = createAnimal(Dog, "Buddy");  // dog matches
+        const x = createAnimal(X, "");  // error 
+
+    
+        you can declare all the crazy js out there with interfaces
+            and even use them safely from ts.
+            doesn't mean you can use ts classes to implement them.
+
+
+lib.d.ts
+a special declaration file, `lib.d.ts` ships with every installation of ts.
+this file contains the ambient declarations for 
+    various common js constructs present in js runtimes and the DOM.
+
+this file is automatically included in the compilation context of a ts project.
+
+the objective of this file is to make it easy for you
+    to start writing type checked js code.
+
+you can exclude this file from the compilation context
+    by specifying the `--noLib` compiler command line flag (or `"noLib" : true` in `tsconfig.json`).
+
+ex:
+        var foo = 123;
+        var bar = foo.toString();
+    this code type checks fine because the `toString` function 
+        is defined in `lib.d.ts` for all js objects.
+    if you use the same sample code with the noLib option you get a type check error:
+
+        var foo = 123;
+        var bar = foo.toString(); // ERROR: Property 'toString' does not exist on type 'number'.
+    so now that you understand the importance of `lib.d.ts`, 
+        what do its contents look like? we examine that next.
+
+lib.d.ts inside look
+
+if you look inside `lib.d.ts` for string
+      one thing of note though is that the `String` interface also impacts
+         string literals as demonstrated in the below code sample:
+
+
+interface String
+{
+    endsWith(suffix: string): boolean;
+}
+
+String.prototype.endsWith = function(suffix: string): boolean
+{
+    var str: string = this;
+    return str && str.indexOf(suffix, str.length - suffix.length) !== -1;
+}
+
+console.log('foo bar'.endsWith('bas')); // false
+console.log('foo bas'.endsWith('bas')); // true
+
+// notice even tho we did 'string'.endsWith('sub') // it works just as str.endsWith(str)
+
+
+
+unction overloading in ts
+
+basic overloading:
+    function padding(all: number);
+    function padding(topAndBottom: number, leftAndRight: number);
+    function padding(top: number, right: number, bottom: number, left: number);
+    // actual implementation (must handle all cases)
+    function padding(a: number, b?: number, c?: number, d?: number) 
+    {
+        // ... implementation
+    }
+
+    padding(1);       //  calls first overload
+    padding(1, 1);    //  calls second overload
+    padding(1,1,1,1); //  calls third overload
+    padding(1,1,1);   //  ERROR: not in overloads
+
+why:
+- documents expected call patterns
+- type safety (compiler enforces valid calls)
+- no runtime overhead (compile time only)
+- implementation must handle all overload cases
+
+function type declarations (no implementation):
+
+shorthand:
+type ShortHand = (a: number) => number;
+
+longhand:
+type LongHand = { (a: number): number; };
+
+key difference:
+- shorthand: CANNOT add overloads
+- longhand: CAN add overloads
+
+longhand with overloads:
+type LongHandAllowsOverloadDeclarations =
+{
+    (a: number): number; // first overload
+    (a: string): string; // second overload
+};
+// describes function that accepts number OR string
+
+remember:
+- overload declarations = headers only
+- last declaration = actual implementation
+- implementation signature hidden from outside
+- must be compatible with all overloads
+
+
+
+callable interfaces
+callable = function signature in interface, ex:
+    interface ReturnString
+    {
+        (): string  // function that returns string
+    }
+    const foo: ReturnString = () => "hello" // fnc that returns string (hello)
+
+with params:
+    interface Complex
+    {
+        (foo: string, bar?: number, ...others: boolean[]): number;
+    }
+
+overloaded callables:
+    interface Overloaded
+    {
+        (foo: string): string
+        (foo: number): number
+    }
+    const fn: Overloaded = (foo: any) => foo
+    fn("hi")  // string
+    fn(123)   // number
+
+newable (constructor):
+newable is just a special type of callable type annotation 
+   with the prefix new. it simply means that u need to invoke with new:
+    interface CallMeWithNew
+    {
+        new(): string  // called with `new`
+    }
+    const Ctor: CallMeWithNew = ...
+    const instance = new Ctor()  // string
+
+remember:
+(): type = function signature
+multiple () = overloads
+new(): type = constructor signature
+arrow = simple, no overloads
+full syntax = verbose, can overload
+
+ts also allows simple arrow type annotations. 
+ex, a function that takes a number and returns a string can be annotated as
+    const simple: (foo: number) => string
+        = (foo) => foo.toString();
+only limitation of the arrow syntax: 
+    u can't specify overloads. for overloads
+         you must use the full bodied `{ (someArgs): someReturn }`  syntax.
+
+type assertion
+
+what: tell ts "trust me, I know the type better than you"
+
+syntax:
+    value as Type  // recommended  Type being `string` for example
+    <Type> value   // old way (avoid in JSX)  `string` for example
+
+use case: migrating js to ts
+
+problem:
+var foo = {};
+foo.bar = 123;  // ERROR: {} has no properties
+
+solution:
+interface Foo
+{
+    bar: number;
+    bas: string;
+}
+var foo = {} as Foo;  // tell ts: foo is Foo
+foo.bar = 123;  // works now
+foo.bas = 'hello';  // works
+
+why `as` over `<Type>`:
+<string> foo  // confuses JSX syntax
+foo as string  // clear, no ambiguity
+
+remember:
+- override ts type inference
+- you're telling compiler what type it is
+- use when you know better than ts
+- `as Type` is preferred syntax
+
+
+assertion considered harmful
+in many cases assertion will allow you to easily migrate legacy code
+ (and even copy paste other code samples into your codebase). 
+ however, you should be careful with your use of assertions.
+ take our original code as a sample, the compiler will not protect
+    you from forgetting to actually add the properties you promised:
+
+    interface Foo
+    {
+        bar: number;
+        bas: string;
+    }
+    var foo = {} as Foo; // ts says: "Okay, I'll trust you"
+    //  and doesn't check if it actually has bar and bas
+    // ahhhh .... forget something?
+
+type assertion (as) = tells TS to skip checks
+compiles (but dangerous!)
+
+but the hazard here is the same, 
+    if you forget a property the compiler will not complain. 
+    it is better if you do the following:
+    interface Foo
+    {
+        bar: number;
+        bas: string;
+    }
+    var foo: Foo = {
+        // the compiler will provide autocomplete for properties of Foo
+        // will not compile unless provide bar and boo
+    };
+
+    in some cases you might need to create a temporary variable,
+    but at least you will not be making (possibly false)
+     promises and instead relying on the type inference to do the checking for you.
+
+
+    type assertion, despite being a bit unsafe as we've shown,
+        is not completely open season.
+        the following is a very valid use case
+        (e.g. the user thinks the event passed in will be a more specific case of an event)
+            and the type assertion works as expected:
+            function handler (event: Event)
+            {
+                let mouseEvent = event as MouseEvent;
+                // will work if MouseEvenet implements Event (or related)
+            }
+    
+    How ts determines if a single assertion is not enough
+
+    basically, the assertion from type S to T succeeds if either S is a subtype of T
+         or T is a subtype of S. this is to provide extra safety when doing type assertions ...
+          completely wild assertions can be very unsafe and you need to use unknown (or any) to be that unsafe:
+    
+    -> 
+        function handler(event: Event)
+        {
+            let element = event as HTMLElement; // Error: Neither 'Event' nor type 'HTMLElement' is assignable to the other
+        }
+
+    -> 
+        function handler(event: Event)
+        {
+            let element = event as unknown as HTMLElement; // okay!
+        }
+    
+as any as vs as unknown as
+    both are equally unsafe as far as ts is concerned.
+        use what makes you happy. considerations:
+        - linters prefer unknown (with no-explicit-any rule)
+        - any is less characters to type than unknown
+
+freshness (strict object literal checking)
+
+structural typing is convenient:
+function logName(something: { name: string })
+{
+    console.log(something.name);
+}
+
+var person = { name: 'matt', job: 'being awesome' };
+logName(person); // okay (extra property 'job' ignored)
+
+but object literals are stricter:
+logName({ name: 'matt' }); // okay
+logName({ name: 'matt', job: 'being awesome' }); // ERROR: 'job' is excessive
+
+why the difference:
+- stored variable: ts assumes you might use it elsewhere (allows extra properties)
+- inline literal: ts knows you're passing it directly (catches typos/mistakes)
+
+--- only use case: catching typos in optional properties
+function logIfHasName(something: { name?: string })
+{
+    if (something.name)
+    {
+        console.log(something.name);
+    }
+}
+
+var person = { name: 'matt' };
+logIfHasName(person); // okay
+logIfHasName({ neme: 'typo' }); // ERROR: 'neme' is excessive (catches typo)
+
+key points:
+- object literals = strict (no extra properties)
+- stored variables = flexible (extra properties allowed)
+- prevents typos and misunderstanding of API
+- only applies to inline object literals
+
+workaround if needed:
+const obj = { name: 'matt', job: 'awesome' }; // store first
+logName(obj); // now it's not a literal, extra property allowed
+
+allowing extra properties
+a type can include an index signature to explicitly indicate that excess properties are permitted:
+    var x: { foo: number, [x: string]: unknown };
+    x = { foo: 1, baz: 2 };  // Ok, `baz` matched by index signature
+
+    explanation:
+        var x: { foo: number, [x: string]: unknown };
+        //       ^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^^^^^
+        //       |              |
+        //       |              index signature
+        //       explicit property
+
+        breakdown:
+
+        1. explicit property:
+        foo: number  // x must have a 'foo' property that's a number
+
+        2. index signature:
+        [x: string]: unknown
+        ^^^^^^^^^^^^^^^^^^^^
+        |    |       |
+        |    |       value type (can be anything)
+        |    key type (must be string)
+        parameter name (can be anything: [key: string], [prop: string], etc.)
+
+        what it means:
+        - x MUST have: foo (number)
+        - x CAN have: any other string property (value is unknown)
+
+type guard
+type guards (instanceof, typeof)
+    allow you to narrow down the type of an obj within a conditional block.
+    
+    ts is aware of type guards (instanceof, typeof) and will understand the type
+        if type guards were used. ex:
+            function doSome(x: number | string)
+            {
+                if (typeof x === 'string')
+                    log(x.substr(1)) // OK, ts knows its str due to `typeof`
+                x.substr(1) // error, no guarantee x is str
+            }
+        ex of instance of:
+            class Foo
+            {
+                foo = 123;
+                common = '123';
+            }
+
+            class Bar
+            {
+                bar = 123;
+                common = '123';
+            }
+
+            function doStuff(arg: Foo | Bar)
+            {
+                if (arg instanceof Foo)
+                {
+                    console.log(arg.foo); // OK
+                    console.log(arg.bar); // Error!
+                }
+                if (arg instanceof Bar)
+                {
+                    console.log(arg.foo); // Error!
+                    console.log(arg.bar); // OK
+                }
+
+                console.log(arg.common); // OK
+                console.log(arg.foo); // Error!
+                console.log(arg.bar); // Error!
+            }
+            doStuff(new Foo());
+            doStuff(new Bar());
+    `in` operator
+        in operator does a safe check to know if a property exists on an obj,
+            it can also be used as a type guard, ex: 
+            interface A
+            {
+                x: number;
+            }
+            interface B
+            {
+                y: string;
+            }
+
+            function doStuff(q: A | B)
+            {
+                if ('x' in q)
+                {
+                    q.x; // OK
+                    q.y; // error
+                    console.log('aaaa');
+                }
+                else
+                {
+                    q.x; // error
+                    q.y; // OK
+                    console.log('bbb');
+                }
+            }
+
+            const a: A = { x: 12 };
+
+            doStuff(a); // aaaa
+
+    literal type guard
+        you can use `===`, `==`, `!==`, `!=` to distinguish between literal values
+        ex: 
+            type TriState = 'yes' | 'no' | 'unknown';
+
+            function logOutState(state:TriState)
+            {
+                if (state == 'yes')
+                    console.log('User selected yes');
+                else if (state == 'no')
+                    console.log('User selected no');
+                else
+                    console.log('User has not made a selection yet');
+            }
+
+        this even works when you have literal types in a union.
+            you can check the value of a shared property name
+             to discriminate the union e.g.
+                type Foo =
+                {
+                    kind: 'foo', // Literal type 
+                    foo: number
+                }
+                type Bar =
+                {
+                    kind: 'bar', // Literal type 
+                    bar: number
+                }
+
+                function doStuff(arg: Foo | Bar)
+                {
+                    if (arg.kind === 'foo')
+                    {
+                        console.log(arg.foo); // OK
+                        console.log(arg.bar); // Error!
+                    }
+                    else
+                    {   // MUST BE Bar!
+                        console.log(arg.foo); // Error!
+                        console.log(arg.bar); // OK
+                    }
+                }
+
+`null` and `undefined` with `strictNullChecks`
+    ts is smart enough to rule out both null and undefined
+     with `a == null`  or   `a != null` check. ex:
+        function foo(a?: number | null)
+        {
+            if (a == null) return;
+
+            // a is number now.
+        }
+ 
+
+user defined type guards
+    the problem:
+        built-in guards (typeof, instanceof, in) don't work well with plain objects/interfaces
+        interfaces don't exist at runtime
+
+    solution: write your own type guard function
+
+    syntax:
+        function isSomeType(param: any): param is SomeType {
+            return /* your check */
+        }
+        //                        ^^^^^^^^^^^^^^^^^^
+        //                        magic part: tells TS what type it is
+
+    example:
+        interface Foo { foo: number; common: string; }
+        interface Bar { bar: number; common: string; }
+
+        // user-defined type guard
+        function isFoo(arg: any): arg is Foo {
+            return arg.foo !== undefined;
+        }
+
+        function doStuff(arg: Foo | Bar) {
+            if (isFoo(arg)) {
+                console.log(arg.foo); // ✅ TS knows it's Foo
+                console.log(arg.bar); // ❌ Error
+            }
+            else {
+                console.log(arg.foo); // ❌ Error
+                console.log(arg.bar); // ✅ TS knows it's Bar
+            }
+        }
+
+    how it works:
+        1- you call: if (isFoo(arg))
+        2- function checks: arg.foo !== undefined
+        3- returns true/false
+        4- TS narrows type based on result
+
+    regular function vs type guard:
+        function isFoo(arg: any): boolean {
+            return arg.foo !== undefined;
+        }
+        // TS learns: NOTHING
+
+        function isFoo(arg: any): arg is Foo {
+            return arg.foo !== undefined;
+        }
+        // TS learns: if true → arg is Foo
+
+    when to use:
+        - plain objects (interfaces)
+        - can't use instanceof
+        - need to check which type in a union
+    
+type guards and callbacks
+    doesn't assume type guards remain active 
+        in callbacks as making this assumption is dangerous. 
+
+
+string literals
+    u can use a string literal as a type. ex:
+        let foo: 'Hello';
+        // created var  `foo` only allow the literal value 'Hello' to be assigned to it.
+        foo = 'bar' // ERROR
+    they are not very useful on their own
+     but can be combined in a type union to create a powerful
+      (and useful) abstraction
+            type CardinalDirection =
+                | "North"
+                | "East"
+                | "South"
+                | "West";
+
+        function move(distance: number, direction: CardinalDirection)
+        {
+            // ...
+        }
+
+        move(1,"North"); // Okay
+        move(1,"Nurth"); // Error!
+    
+    other literal types
+        ts also supports boolean and number literal types:
+            type OneToFive = 1 | 2 | 3 | 4 | 5;
+            type Bools = true | false;
+
+type inference
+
+inference = استنتاج -> ts guesses the type
+
+the problem:
+    function iTakeFoo(foo: 'foo') { }  // wants EXACTLY 'foo'
+    const test = { someProp: 'foo' }   // ts infers: someProp: string (any string)
+    iTakeFoo(test.someProp)            // ERROR: string not assignable to 'foo'
+
+why:
+    - ts infers broadly by default (string, not 'foo')
+    - literal types ('foo') are specific
+    - 'foo' (literal) != string (primitive)
+
+solution 1: type assertion (as)
+    const test = { someProp: 'foo' as 'foo' }
+    iTakeFoo(test.someProp)  // works
+
+solution 2: type annotation
+    type Test = { someProp: 'foo' }
+    const test: Test = { someProp: 'foo' }
+    iTakeFoo(test.someProp)  // works
+
+key difference:
+    let x: string = 'foo'   // x can be ANY string
+    let x: 'foo' = 'foo'    // x can ONLY be 'foo'
+
+remember:
+    - inference = ts guess (broad by default)
+    - assertion (`as`) = tell ts the specific type
+    - annotation (`:Type`) = define type upfront
+    - use when you know better than ts
+
+
+readonly
+
+readonly = property can't be modified by YOU
+
+syntax:
+    interface Foo { readonly bar: number }
+    let foo: Foo = { bar: 123 }
+    foo.bar = 456 // ERROR
+
+readonly in classes:
+    class Person {
+        readonly name: string = "John"
+        readonly age: number
+        constructor(age: number) {
+            this.age = age  // OK in constructor
+        }
+    }
+    person.age = 30 // ERROR
+
+Readonly<T> utility:
+    type Foo = { bar: number; bas: number }
+    type FooReadonly = Readonly<Foo>
+    // makes ALL properties readonly
+
+readonly vs const:
+    const = variable reference (can't reassign variable)
+    readonly = property (can't modify property)
+
+aliasing problem:
+    let foo: { readonly bar: number } = { bar: 123 }
+    function change(foo: { bar: number }) { // bar NOT readonly here
+        foo.bar = 456  // allowed
+    }
+    change(foo) // passes readonly → mutable (TS allows this)
+    console.log(foo.bar) // 456 (changed!)
+
+why aliasing happens:
+    - TS uses structural typing
+    - readonly object CAN be passed to mutable parameter
+    - both point to SAME object (aliasing)
+    - function modifies through its reference
+
+readonly arrays:
+    let arr: ReadonlyArray<number> = [1, 2, 3]
+    arr[0] = 5 // ERROR
+    arr.push(4) // ERROR (no mutating methods)
+    arr = arr.concat([4]) // OK (creates new array)
+
+remember:
+    - readonly = compile-time protection only
+    - protects YOU not OTHERS
+    - can be bypassed through aliasing
+    - doesn't prevent mutations through different references
+    - use when you want to signal "don't modify this"

@@ -1,0 +1,27 @@
+{
+  "name": "loomjs",
+  "version": "1.0.0",
+  "description": "A lightweight JSX-based UI library",
+  "main": "dist/index.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "keywords": [
+    "jsx",
+    "ui",
+    "library",
+    "reactive"
+  ],
+  "author": "Your Name",
+  "devDependencies": {
+    "esbuild": "^0.25.11",
+    "typescript": "^5.0.0"
+  }
+}

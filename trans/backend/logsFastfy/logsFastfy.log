@@ -1,0 +1,12 @@
+{"level":30,"time":1763675771278,"pid":28389,"hostname":"ackera","msg":"Server listening at http://127.0.0.1:3000"}
+{"level":30,"time":1763675771278,"pid":28389,"hostname":"ackera","msg":"Server listening at http://10.0.2.15:3000"}
+{"level":30,"time":1763675861504,"pid":28389,"hostname":"ackera","reqId":"req-1","req":{"method":"OPTIONS","url":"/api/login","host":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":41344},"msg":"incoming request"}
+{"level":30,"time":1763675861506,"pid":28389,"hostname":"ackera","reqId":"req-1","res":{"statusCode":204},"responseTime":2.434184999903664,"msg":"request completed"}
+{"level":30,"time":1763675862484,"pid":28389,"hostname":"ackera","reqId":"req-2","req":{"method":"POST","url":"/api/login","host":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":41346},"msg":"incoming request"}
+{"level":30,"time":1763675862664,"pid":28389,"hostname":"ackera","reqId":"req-2","res":{"statusCode":401},"responseTime":179.97349500004202,"msg":"request completed"}
+{"level":30,"time":1763675863914,"pid":28389,"hostname":"ackera","reqId":"req-3","req":{"method":"POST","url":"/api/login","host":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":41346},"msg":"incoming request"}
+{"level":30,"time":1763675864097,"pid":28389,"hostname":"ackera","reqId":"req-3","res":{"statusCode":200},"responseTime":182.31360100000165,"msg":"request completed"}
+{"level":30,"time":1763676049609,"pid":28389,"hostname":"ackera","reqId":"req-4","req":{"method":"OPTIONS","url":"/api/logout","host":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":51210},"msg":"incoming request"}
+{"level":30,"time":1763676049610,"pid":28389,"hostname":"ackera","reqId":"req-4","res":{"statusCode":204},"responseTime":0.2816040001343936,"msg":"request completed"}
+{"level":30,"time":1763676049611,"pid":28389,"hostname":"ackera","reqId":"req-5","req":{"method":"POST","url":"/api/logout","host":"localhost:3000","remoteAddress":"127.0.0.1","remotePort":51220},"msg":"incoming request"}
+{"level":30,"time":1763676049613,"pid":28389,"hostname":"ackera","reqId":"req-5","res":{"statusCode":200},"responseTime":1.7527159999590367,"msg":"request completed"}

@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+/* define custom colors here for Tailwind v4 */
+@theme {
+  --color-bg: #faf7e8;
+  --color-lightyellow: #f3ead1;
+  --color-yellowgold: #d0b678;
+  --color-darkyellow: rgb(172, 136, 28);
+  --color-lightblue: #b4d8c7;
+  --color-blue: #4d6a8f;
+  --color-bluedark: #202b44;
+
+  --font-jua: "Jua", sans-serif;
+  --font-arabic: "Noto Sans Arabic", sans-serif;
+  --font-elegant: "Parkinsans", sans-serif;
+  --font-sans-pro: "IBM Plex Sans", sans-serif;
+}
+
+@layer base {
+  * {
+    padding: 0;
+    margin: 0;
+    box-sizing: border-box;
+  }
+
+  html {
+    width: 100%;
+    height: 100vh;
+  }
+  body {
+    width: 100%;
+    height: 100vh;
+  }
+
+  body,
+  nav,
+  button {
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-blue);
+    margin: 0;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto,
+      "Helvetica Neue", Arial;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(
+      1200px 600px at 10% 10%,
+      rgba(59, 130, 246, 0.12),
+      transparent
+    );
+    pointer-events: none;
+    z-index: -1;
+  }
+}
+
+/* Dark mode variables (optional) */
+:root {
+  --bg: #faf7e8;
+  --lightyellow: #f3ead1;
+  --darkyellow: rgb(172, 136, 28);
+  --lightblue: #b4d8c7;
+  --blue: #4d6a8f;
+  --bluedark: #202b44;
+  --yellowgold: #d0b678;
+}
+
+.dark {
+  --bg: #2c2b28;
+  --lightyellow: #423d30;
+  --darkyellow: #4b483e;
+  --lightblue: #273a31;
+  --blue: #9cb1cc;
+  --bluedark: #9aa8c6;
+  --yellowgold: #a28b58;
+}
+
+#root {
+  width: 100%;
+  height: 100vh;
+}
+
+@layer utilities {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    border-radius: 100vh;
+    background: var(--color-lightyellow);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-darkyellow);
+    border-radius: 100vh;
+    border: 3px solid var(--color-lightyellow);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-darkyellow);
+  }
+}
+
+/* Animations */
+@layer utilities {
+  .border-from-center {
+    position: relative;
+  }
+
+  .border-from-center::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 0;
+    height: 2px;
+    background-color: currentColor;
+    transform: translateX(-50%);
+    transition: width 0.3s ease;
+  }
+
+  .border-from-center:hover::after {
+    width: 100%;
+  }
+
+  .border-from-center-darkyellow::after {
+    background-color: var(--darkyellow);
+  }
+
+  .shadow-lightyellow {
+    box-shadow: 0px 0px 3px 3px var(--lightblue);
+  }
+
+  .shadow-darkyellow-xs {
+    box-shadow: 0px 0px 10px 0.1px rgba(135, 104, 1, 0.763);
+  }
+
+  .shadow-supersmall {
+    box-shadow: 0px 0px 1px 0.1px rgba(122, 94, 1, 0.326);
+  }
+
+  .shadow-darkyellow-sm {
+    box-shadow: 0px 0px 10px 1px var(--darkyellow);
+  }
+  .shadow-darkyellow-md {
+    box-shadow: 0px 0px 10px 2px var(--darkyellow);
+  }
+
+  .shadow-small-spread {
+    box-shadow: 0px 0px 4px 1.5px rgba(0, 0, 0, 0.077);
+  }
+}
+
+.zelij-decoration {
+  background-image: url("assets/frame_decoration_half.svg");
+  background-repeat: repeat-x;
+  background-size: auto 100%;
+}
+
+
+#ping-pong-yellow-ball {
+  /* your positioning via Tailwind: absolute, -top-10, etc. */
+  animation: ping-pong-bounce 1.3s cubic-bezier(0.25, 0.7, 0.4, 1) infinite alternate;
+  /*                     name           timing-function               count   direction  */
+}
+@keyframes ping-pong-bounce {
+  0% {
+    transform: translate(-110px, 70px);
+  }
+  25% {
+    transform: translate(-60px, 30px);
+  }
+  50% {
+    transform: translate(0px, -5px);
+  }
+  75% {
+    transform: translate(60px, 30px);
+  }
+  100% {
+    transform: translate(110px, 70px);
+  }
+}
